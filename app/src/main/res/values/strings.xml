@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Tidyfox</string>
+
+    <!-- Home: states -->
+    <string name="home_scanning_title">Scanning your photos and videos</string>
+    <string name="home_scanning_body">Totals appear as Tidyfox reads your library. All of this happens on your phone.</string>
+    <string name="home_empty_title">No photos or videos found</string>
+    <string name="home_empty_body">Photos and videos you take or save will show up here.</string>
+
+    <!-- Home: storage overview -->
+    <string name="overview_total_label">Photos and videos</string>
+    <string name="overview_photos">Photos</string>
+    <string name="overview_videos">Videos</string>
+    <string name="section_buckets">Where your space goes</string>
+    <string name="section_largest">Largest files</string>
+    <string name="video_label">Video</string>
+    <string name="folder_root">Main storage</string>
+
+    <!-- Buckets -->
+    <string name="bucket_camera">Camera</string>
+    <string name="bucket_screenshots">Screenshots</string>
+    <string name="bucket_whatsapp">WhatsApp</string>
+    <string name="bucket_telegram">Telegram</string>
+    <string name="bucket_downloads">Downloads</string>
+    <string name="bucket_documents">Documents</string>
+    <string name="bucket_other">Other</string>
+
+    <!-- Permission screen -->
+    <string name="permission_title">Let Tidyfox see your photos and videos</string>
+    <string name="permission_why">To find duplicates, blurry shots and the files taking the most space, Tidyfox needs to read your photos and videos.</string>
+    <string name="permission_promise_offline">Everything stays on this phone. Tidyfox has no internet access.</string>
+    <string name="permission_promise_review">Nothing is moved or deleted until you review it.</string>
+    <string name="permission_allow">Allow access</string>
+    <string name="permission_blocked">Access is turned off for Tidyfox. Open Settings, go to Permissions, and allow photos and videos.</string>
+    <string name="permission_open_settings">Open Settings</string>
+
+    <!-- Limited (Android 14+ partial) access -->
+    <string name="limited_access_body">Tidyfox can see only the photos and videos you picked, so totals and suggestions cover those only.</string>
+    <string name="limited_access_allow_all">Allow all</string>
+    <!-- Common -->
+    <string name="navigate_back">Back</string>
+    <string name="favorite_label">Favorite</string>
+    <string name="action_review">Review</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_done">Done</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_restore">Restore</string>
+    <string name="action_move_to_trash">Move to trash</string>
+
+    <!-- Home: clean up by hand -->
+    <string name="pick_card_title">Clean up by hand</string>
+    <string name="pick_card_body">Pick photos and videos to move to trash. You see every file before anything moves, and you can undo it.</string>
+    <string name="pick_card_action">Pick files</string>
+
+    <!-- Library (picking files) -->
+    <string name="library_title">Pick files</string>
+    <string name="library_hint">Tap photos and videos to select them.</string>
+
+    <!-- Review -->
+    <string name="review_title">Review</string>
+    <string name="review_intro">These files will move to the trash. Untick anything you want to keep. You can restore them from Tidyfox\'s Trash for 30 days.</string>
+    <string name="reason_picked_by_hand">Picked by you</string>
+    <string name="review_failed">Tidyfox could not move these files. Nothing was changed.</string>
+    <string name="review_expired_title">This review has expired</string>
+    <string name="review_expired_body">Android closed Tidyfox before you confirmed, so nothing was moved. Pick the files again to continue.</string>
+    <string name="large_batch_title">Move this many files?</string>
+    <string name="large_batch_body">That is %1$s (%2$s). They will all go to the trash, where you can restore them for 30 days.</string>
+    <string name="large_batch_confirm">Move them all</string>
+    <string name="trashed_body">%1$s in the trash. Android frees this space when it empties the trash, 30 days from now. Until then you can restore everything from Tidyfox\'s Trash.</string>
+    <string name="restored_body">Every file is back where it was.</string>
+
+    <!-- Safety rules -->
+    <string name="violation_empty">Nothing is selected.</string>
+    <string name="violation_duplicates">The same file is listed twice.</string>
+    <string name="violation_favorites">Favorites only move to trash when you pick them yourself.</string>
+    <string name="violation_already_trashed">Some of these files are already in the trash.</string>
+    <string name="violation_every_copy">At least one copy of each photo must stay.</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Trash</string>
+    <string name="trash_intro">Files Tidyfox moved to the trash, grouped the way you confirmed them. Restoring a group puts every file back where it was.</string>
+    <string name="trash_empty_title">Trash is empty</string>
+    <string name="trash_empty_body">Files you move to the trash with Tidyfox show up here for 30 days.</string>
+    <string name="trash_batch_moved">Moved %1$s</string>
+    <string name="restore_failed">Some files could not be restored.</string>
+</resources>

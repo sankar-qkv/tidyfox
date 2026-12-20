@@ -1,0 +1,39 @@
+package app.tidyfox.core.db.di
+
+import android.content.Context
+import app.tidyfox.core.db.ActionJournal
+import app.tidyfox.core.db.MediaIndex
+import app.tidyfox.core.db.RoomActionJournal
+import app.tidyfox.core.db.RoomMediaIndex
+import app.tidyfox.core.db.TidyfoxDatabase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+/**
+ * An opaque handle to the one open database, so every store shares it. Its
+ * contents stay internal to :core:db.
+ */
+class DatabaseHandle internal constructor(internal val database: TidyfoxDatabase)
+
+/** Exposes only public interfaces; the Room classes behind them stay internal. */
+@Module
+@InstallIn(SingletonComponent::class)
+object DatabaseModule {
+
+    @Provides
+    @Singleton
+    fun provideDatabaseHandle(@ApplicationContext context: Context): DatabaseHandle =
+        DatabaseHandle(TidyfoxDatabase.create(context))
+
+    @Provides
+    @Singleton
+    fun provideMediaIndex(handle: DatabaseHandle): MediaIndex = RoomMediaIndex(handle.database)
+
+    @Provides
+    @Singleton
+    fun provideActionJournal(handle: DatabaseHandle): ActionJournal = RoomActionJournal(handle.database)
+}

@@ -1,0 +1,22 @@
+package app.tidyfox
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import app.tidyfox.ui.TidyfoxApp
+import app.tidyfox.ui.theme.TidyfoxTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            TidyfoxTheme {
+                TidyfoxApp()
+            }
+        }
+    }
+}

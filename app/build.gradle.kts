@@ -1,0 +1,68 @@
+// The installable app: Compose UI, navigation and the Hilt graph.
+plugins {
+    alias(libs.plugins.tidyfox.android.application)
+    alias(libs.plugins.tidyfox.android.compose)
+    alias(libs.plugins.tidyfox.hilt)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+android {
+    namespace = "app.tidyfox"
+
+    defaultConfig {
+        applicationId = "app.tidyfox"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        debug {
+            // Lets a debug build sit next to a release build on the same phone.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            // Signing is configured with CI; until then release APKs are unsigned.
+        }
+    }
+}
+
+dependencies {
+    implementation(projects.core.model)
+    implementation(projects.core.common)
+    implementation(projects.core.db)
+    implementation(projects.scanner)
+    implementation(projects.analyzers)
+    implementation(projects.vision)
+    implementation(projects.actions)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    // Type-safe destinations are @Serializable classes.
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    // Thumbnails from content:// URIs. coil-compose pulls in no network module.
+    implementation(libs.coil.compose)
+
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
