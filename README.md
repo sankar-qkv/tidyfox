@@ -35,4 +35,4 @@ Requires JDK 21 or newer (developed with 25) and the Android SDK (compileSdk 37)
 
 ## License
 
-To be decided before the first release.
+GPL-3.0. See [LICENSE](LICENSE).
