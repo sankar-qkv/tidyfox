@@ -5,12 +5,21 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import app.tidyfox.core.db.file.FileDao
+import app.tidyfox.core.db.file.FileEntity
+import app.tidyfox.core.db.group.FileGroupEntity
+import app.tidyfox.core.db.group.GroupMemberEntity
+import app.tidyfox.core.db.index.ChunkEntity
+import app.tidyfox.core.db.index.ChunkFtsEntity
+import app.tidyfox.core.db.index.ChunkVecEntity
+import app.tidyfox.core.db.index.DocEntity
+import app.tidyfox.core.db.index.DocVecEntity
 import app.tidyfox.core.db.journal.JournalDao
 import app.tidyfox.core.db.journal.JournalEntity
-import app.tidyfox.core.db.media.MediaDao
-import app.tidyfox.core.db.media.MediaEntity
-import app.tidyfox.core.db.scan.ScanStateDao
-import app.tidyfox.core.db.scan.ScanStateEntity
+import app.tidyfox.core.db.photo.MediaDao
+import app.tidyfox.core.db.photo.MediaEntity
+import app.tidyfox.core.db.photo.ScanStateDao
+import app.tidyfox.core.db.photo.ScanStateEntity
 
 /**
  * The app's single database. Every schema version is exported to
@@ -21,17 +30,30 @@ import app.tidyfox.core.db.scan.ScanStateEntity
  * Versions:
  * 1. media, scan_state (Phase 1)
  * 2. action_journal (Phase 2)
+ * 3. Document-first pivot: file, doc, chunk, chunk_fts, chunk_vec, doc_vec,
+ *    file_group, group_member; action_journal gains file rows (target,
+ *    file_id, paths, sha256) and archive. media and scan_state stay for the
+ *    v1.1 photo module.
  */
 @Database(
     entities = [
         MediaEntity::class,
         ScanStateEntity::class,
         JournalEntity::class,
+        FileEntity::class,
+        DocEntity::class,
+        ChunkEntity::class,
+        ChunkFtsEntity::class,
+        ChunkVecEntity::class,
+        DocVecEntity::class,
+        FileGroupEntity::class,
+        GroupMemberEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
     ],
 )
 internal abstract class TidyfoxDatabase : RoomDatabase() {
@@ -41,6 +63,8 @@ internal abstract class TidyfoxDatabase : RoomDatabase() {
     abstract fun scanStateDao(): ScanStateDao
 
     abstract fun journalDao(): JournalDao
+
+    abstract fun fileDao(): FileDao
 
     companion object {
         const val FILE_NAME = "tidyfox.db"

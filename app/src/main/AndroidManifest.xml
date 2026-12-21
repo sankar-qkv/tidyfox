@@ -11,15 +11,16 @@
         android:name="android.permission.INTERNET"
         tools:node="remove" />
 
-    <!-- Reading photos and videos. Android 13+ splits media access by type. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <!-- Declared so Android 14+ "Allow limited access" is reported to the app. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <!-- Android 11 and 12 use the older storage permission. -->
+    <!--
+        Documents live all over shared storage, outside the media store, so
+        Tidyfox asks for all-files access, explained on the onboarding screen.
+        Users who refuse can pick folders through the system picker instead,
+        which needs no permission. Photo permissions return with the v1.1
+        photo module.
+    -->
     <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!--
         allowBackup is off and the extraction rules exclude everything: the

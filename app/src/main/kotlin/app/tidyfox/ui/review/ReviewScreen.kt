@@ -3,28 +3,25 @@ package app.tidyfox.ui.review
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,40 +29,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidyfox.R
-import app.tidyfox.actions.SafetyViolation
-import app.tidyfox.core.model.ActionReason
+import app.tidyfox.actions.FileBatchResult
+import app.tidyfox.core.model.ActionType
 import app.tidyfox.ui.common.BackTopBar
-import app.tidyfox.ui.common.ConsentEffect
-import app.tidyfox.ui.common.MediaTile
+import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.fileSize
+import app.tidyfox.ui.common.folderLabel
 
 @Composable
-fun ReviewRoute(
-    onBack: () -> Unit,
-    onDone: () -> Unit,
-    viewModel: ReviewViewModel = hiltViewModel(),
-) {
+fun ReviewRoute(onBack: () -> Unit, onDone: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val consent by viewModel.consent.collectAsStateWithLifecycle()
-    ConsentEffect(consent, onLaunched = viewModel::onConsentLaunched, onResult = viewModel::onConsentResult)
     ReviewScreen(
         state = state,
         onBack = onBack,
-        onToggle = viewModel::toggle,
-        onConfirm = viewModel::confirm,
-        onConfirmLargeBatch = viewModel::confirmLargeBatch,
-        onDismissLargeBatch = viewModel::dismissLargeBatch,
-        onUndo = viewModel::undo,
         onDone = onDone,
+        onToggle = viewModel::toggle,
+        onOperation = viewModel::setOperation,
+        onZipName = viewModel::setZipName,
+        onConfirm = { viewModel.confirm() },
+        onConfirmAgain = { viewModel.confirm(secondConfirmationGiven = true) },
+        onDismissSecond = viewModel::dismissSecondConfirmation,
+        onUndo = viewModel::undo,
     )
 }
 
@@ -73,125 +66,150 @@ fun ReviewRoute(
 fun ReviewScreen(
     state: ReviewUiState,
     onBack: () -> Unit,
-    onToggle: (Long) -> Unit,
-    onConfirm: () -> Unit,
-    onConfirmLargeBatch: () -> Unit,
-    onDismissLargeBatch: () -> Unit,
-    onUndo: () -> Unit,
     onDone: () -> Unit,
+    onToggle: (Long) -> Unit,
+    onOperation: (ReviewOperation) -> Unit,
+    onZipName: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onConfirmAgain: () -> Unit,
+    onDismissSecond: () -> Unit,
+    onUndo: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.review_title), if (state is ReviewUiState.Reviewing) onBack else onDone) },
-        bottomBar = { if (state is ReviewUiState.Reviewing) ConfirmBar(state, onConfirm) },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when (state) {
-                ReviewUiState.Expired -> Outcome(
-                    title = stringResource(R.string.review_expired_title),
-                    body = stringResource(R.string.review_expired_body),
-                    primary = stringResource(R.string.action_done) to onDone,
-                )
-                is ReviewUiState.Reviewing -> ReviewGrid(state, onToggle)
-                is ReviewUiState.Trashed -> Outcome(
-                    title = pluralStringResource(R.plurals.trashed_title, state.result.succeeded, state.result.succeeded),
-                    body = stringResource(R.string.trashed_body, fileSize(state.result.bytes)),
-                    note = if (state.result.failed > 0) {
-                        pluralStringResource(R.plurals.not_moved, state.result.failed, state.result.failed)
-                    } else {
-                        null
-                    },
-                    primary = stringResource(R.string.action_done) to onDone,
-                    secondary = stringResource(R.string.action_undo) to onUndo,
-                    busy = state.undoing,
-                )
-                is ReviewUiState.Undone -> Outcome(
-                    title = pluralStringResource(R.plurals.restored_title, state.result.succeeded, state.result.succeeded),
-                    body = stringResource(R.string.restored_body),
-                    primary = stringResource(R.string.action_done) to onDone,
-                )
-            }
-        }
-    }
-
-    if (state is ReviewUiState.Reviewing && state.askSecondConfirmation) {
-        AlertDialog(
-            onDismissRequest = onDismissLargeBatch,
-            title = { Text(stringResource(R.string.large_batch_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.large_batch_body,
-                        pluralStringResource(R.plurals.file_count, state.tickedCount, state.tickedCount),
-                        fileSize(state.tickedBytes),
-                    ),
-                )
+    when (state) {
+        ReviewUiState.Expired -> Outcome(
+            title = stringResource(R.string.review_expired_title),
+            body = stringResource(R.string.review_expired_body),
+            onDone = onBack,
+        )
+        is ReviewUiState.Reviewing -> Reviewing(state, onBack, onToggle, onOperation, onZipName, onConfirm, onConfirmAgain, onDismissSecond)
+        is ReviewUiState.Done -> Outcome(
+            title = doneTitle(state.result),
+            body = doneBody(state.result),
+            onDone = onDone,
+            onUndo = if (state.result.succeeded > 0) onUndo else null,
+            undoing = state.undoing,
+        )
+        is ReviewUiState.Undone -> Outcome(
+            title = pluralStringResource(R.plurals.review_undone_title, state.result.succeeded, state.result.succeeded),
+            body = if (state.result.failed > 0) {
+                pluralStringResource(R.plurals.review_not_put_back, state.result.failed, state.result.failed)
+            } else {
+                stringResource(R.string.review_undone_body)
             },
-            confirmButton = { TextButton(onClick = onConfirmLargeBatch) { Text(stringResource(R.string.large_batch_confirm)) } },
-            dismissButton = { TextButton(onClick = onDismissLargeBatch) { Text(stringResource(R.string.action_cancel)) } },
+            onDone = onDone,
         )
     }
 }
 
 @Composable
-private fun ReviewGrid(state: ReviewUiState.Reviewing, onToggle: (Long) -> Unit) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 112.dp),
-        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
-    ) {
-        item(span = { GridItemSpan(maxLineSpan) }, key = "intro") {
-            Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.review_intro), style = MaterialTheme.typography.bodyMedium)
-                if (state.refusal.isNotEmpty()) Problem(state.refusal.map { it.message() })
-                if (state.failed) Problem(listOf(stringResource(R.string.review_failed)))
+private fun Reviewing(
+    state: ReviewUiState.Reviewing,
+    onBack: () -> Unit,
+    onToggle: (Long) -> Unit,
+    onOperation: (ReviewOperation) -> Unit,
+    onZipName: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onConfirmAgain: () -> Unit,
+    onDismissSecond: () -> Unit,
+) {
+    Scaffold(
+        topBar = { BackTopBar(stringResource(R.string.review_title), onBack) },
+        bottomBar = { ConfirmBar(state, onConfirm) },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item { OperationChoice(state, onOperation, onZipName) }
+            if (state.refusal.isNotEmpty()) {
+                item {
+                    Card(
+                        Modifier.fillMaxWidth().padding(16.dp).testTag("refusal"),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                    ) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            state.refusal.forEach { Text(violationText(it), style = MaterialTheme.typography.bodyMedium) }
+                        }
+                    }
+                }
+            }
+            items(state.items, key = { it.id }) { file ->
+                FileRow(
+                    file = file,
+                    detail = stringResource(R.string.review_reason_line, stringResource(R.string.reason_picked_by_hand), folderLabel(file.folder)),
+                    checked = file.id in state.ticked,
+                    onCheckedChange = { onToggle(file.id) },
+                )
             }
         }
-        items(state.items, key = { it.item.id }) { planned ->
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                MediaTile(
-                    item = planned.item,
-                    selected = planned.item.id in state.ticked,
-                    onToggle = { onToggle(planned.item.id) },
-                )
-                Text(
-                    text = planned.reason.label(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(fileSize(planned.item.sizeBytes), style = MaterialTheme.typography.labelMedium)
+    }
+    state.secondConfirmation?.let { second ->
+        AlertDialog(
+            onDismissRequest = onDismissSecond,
+            title = { Text(stringResource(R.string.review_second_title)) },
+            text = {
+                Text(pluralStringResource(R.plurals.review_second_body, second.fileCount, second.fileCount, fileSize(second.totalBytes)))
+            },
+            confirmButton = { TextButton(onClick = onConfirmAgain) { Text(stringResource(R.string.review_second_confirm)) } },
+            dismissButton = { TextButton(onClick = onDismissSecond) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (ReviewOperation) -> Unit, onZipName: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            ReviewOperation.entries.forEachIndexed { i, op ->
+                SegmentedButton(
+                    selected = state.operation == op,
+                    onClick = { onOperation(op) },
+                    shape = SegmentedButtonDefaults.itemShape(i, ReviewOperation.entries.size),
+                    enabled = !state.busy,
+                ) {
+                    Text(stringResource(if (op == ReviewOperation.ARCHIVE) R.string.review_archive else R.string.review_trash))
+                }
             }
+        }
+        when (state.operation) {
+            ReviewOperation.ARCHIVE -> {
+                OutlinedTextField(
+                    value = state.zipName,
+                    onValueChange = onZipName,
+                    label = { Text(stringResource(R.string.review_zip_name)) },
+                    suffix = { Text(".zip") },
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().testTag("zipName"),
+                )
+                Text(stringResource(R.string.review_archive_explain, state.zipFolder), style = MaterialTheme.typography.bodyMedium)
+            }
+            ReviewOperation.TRASH -> Text(stringResource(R.string.review_trash_explain), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
 @Composable
 private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
-    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp) {
+    Surface(tonalElevation = 3.dp) {
         Row(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    pluralStringResource(R.plurals.review_ticked_of, state.items.size, state.tickedCount, state.items.size),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    fileSize(state.tickedBytes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (state.busy) {
-                CircularProgressIndicator(Modifier.size(32.dp))
-            } else {
-                Button(onClick = onConfirm, enabled = state.tickedCount > 0) {
-                    Text(stringResource(R.string.action_move_to_trash))
+            Text(
+                pluralStringResource(R.plurals.review_ticked_of_size, state.items.size, state.ticked.size, state.items.size, fileSize(state.tickedBytes)),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = onConfirm, enabled = state.canConfirm, modifier = Modifier.testTag("confirm")) {
+                if (state.busy) {
+                    CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp)
+                } else {
+                    val n = state.ticked.size
+                    Text(
+                        if (state.operation == ReviewOperation.ARCHIVE) {
+                            pluralStringResource(R.plurals.review_confirm_archive, n, n)
+                        } else {
+                            pluralStringResource(R.plurals.review_confirm_trash, n, n)
+                        },
+                    )
                 }
             }
         }
@@ -199,64 +217,38 @@ private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
 }
 
 @Composable
-private fun Problem(lines: List<String>) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer) }
-        }
+private fun doneTitle(result: FileBatchResult): String = when (result.type) {
+    ActionType.ARCHIVE -> pluralStringResource(R.plurals.review_archived_title, result.succeeded, result.succeeded)
+    else -> pluralStringResource(R.plurals.review_trashed_title, result.succeeded, result.succeeded)
+}
+
+@Composable
+private fun doneBody(result: FileBatchResult): String {
+    val main = when (result.type) {
+        ActionType.ARCHIVE -> stringResource(R.string.review_archived_body)
+        else -> stringResource(R.string.review_trashed_body)
+    }
+    return if (result.failed > 0) {
+        main + "\n\n" + pluralStringResource(R.plurals.review_not_moved, result.failed, result.failed)
+    } else {
+        main
     }
 }
 
 @Composable
-private fun Outcome(
-    title: String,
-    body: String,
-    primary: Pair<String, () -> Unit>,
-    secondary: Pair<String, () -> Unit>? = null,
-    note: String? = null,
-    busy: Boolean = false,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_check),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(body, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (note != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(note, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.error)
-        }
-        Spacer(Modifier.height(24.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (busy) {
-                CircularProgressIndicator(Modifier.size(32.dp))
-            } else {
-                secondary?.let { (label, action) -> OutlinedButton(onClick = action) { Text(label) } }
-                Button(onClick = primary.second) { Text(primary.first) }
+private fun Outcome(title: String, body: String, onDone: () -> Unit, onUndo: (() -> Unit)? = null, undoing: Boolean = false) {
+    Surface(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                Text(body, style = MaterialTheme.typography.bodyLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (onUndo != null) {
+                        OutlinedButton(onClick = onUndo, enabled = !undoing) { Text(stringResource(R.string.action_undo)) }
+                    }
+                    Button(onClick = onDone, enabled = !undoing) { Text(stringResource(R.string.action_done)) }
+                }
             }
         }
     }
-}
-
-@Composable
-private fun ActionReason.label(): String = when (this) {
-    ActionReason.PICKED_BY_HAND -> stringResource(R.string.reason_picked_by_hand)
-}
-
-@Composable
-private fun SafetyViolation.message(): String = when (this) {
-    SafetyViolation.EmptyPlan -> stringResource(R.string.violation_empty)
-    is SafetyViolation.DuplicateEntries -> stringResource(R.string.violation_duplicates)
-    is SafetyViolation.FavoriteNotPickedByHand -> stringResource(R.string.violation_favorites)
-    is SafetyViolation.AlreadyTrashed -> stringResource(R.string.violation_already_trashed)
-    is SafetyViolation.WouldRemoveEveryCopy -> stringResource(R.string.violation_every_copy)
 }

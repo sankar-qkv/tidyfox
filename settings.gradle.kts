@@ -33,14 +33,14 @@ rootProject.name = "tidyfox"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 // Dependency direction (enforced by each module's build file):
-//   actions, scanner -> core:db, core:common, core:model
+//   scanner, actions -> core:db, core:common, core:model
 //   analyzers        -> core:model only (pure Kotlin: reads and suggests, never touches files)
-//   vision           -> core:common, core:model
+//   photos           -> v1.1 photo module (Phase 10): MediaStore scanner, kept out of the v1.0 path
 include(":app")
 include(":core:model")
 include(":core:common")
 include(":core:db")
 include(":scanner")
 include(":analyzers")
-include(":vision")
 include(":actions")
+include(":photos")

@@ -1,10 +1,14 @@
 package app.tidyfox.core.common.di
 
+import android.content.Context
+import app.tidyfox.core.common.AndroidStorageRoots
 import app.tidyfox.core.common.ApplicationScope
 import app.tidyfox.core.common.IoDispatcher
+import app.tidyfox.core.common.StorageRoots
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -31,4 +35,7 @@ object CommonModule {
     @Singleton
     @ApplicationScope
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Provides
+    fun provideStorageRoots(@ApplicationContext context: Context): StorageRoots = AndroidStorageRoots(context)
 }

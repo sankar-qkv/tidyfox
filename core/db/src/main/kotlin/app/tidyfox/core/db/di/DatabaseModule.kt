@@ -2,9 +2,11 @@ package app.tidyfox.core.db.di
 
 import android.content.Context
 import app.tidyfox.core.db.ActionJournal
-import app.tidyfox.core.db.MediaIndex
+import app.tidyfox.core.db.FileIndex
+import app.tidyfox.core.db.RoomFileIndex
+import app.tidyfox.core.db.photo.MediaIndex
 import app.tidyfox.core.db.RoomActionJournal
-import app.tidyfox.core.db.RoomMediaIndex
+import app.tidyfox.core.db.photo.RoomMediaIndex
 import app.tidyfox.core.db.TidyfoxDatabase
 import dagger.Module
 import dagger.Provides
@@ -36,4 +38,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideActionJournal(handle: DatabaseHandle): ActionJournal = RoomActionJournal(handle.database)
+
+    @Provides
+    @Singleton
+    fun provideFileIndex(handle: DatabaseHandle): FileIndex = RoomFileIndex(handle.database)
 }

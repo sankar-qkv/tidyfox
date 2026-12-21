@@ -1,147 +1,92 @@
 package app.tidyfox.scanner
 
-import app.tidyfox.core.db.MediaIndex
-import app.tidyfox.core.model.Bucket
-import app.tidyfox.core.model.BucketTotal
-import app.tidyfox.core.model.MediaItem
-import app.tidyfox.core.model.ScanState
-import app.tidyfox.core.model.TypeTotal
+import app.tidyfox.core.common.StorageRoots
+import app.tidyfox.core.db.FileIndex
+import app.tidyfox.core.db.IndexedStamp
+import app.tidyfox.core.db.ScanChanges
+import app.tidyfox.core.model.file.Extractable
+import app.tidyfox.core.model.file.FileItem
+import app.tidyfox.core.model.file.FileKind
+import app.tidyfox.core.model.file.FileStamp
+import app.tidyfox.core.model.file.KindTotal
+import app.tidyfox.core.model.file.extensionOf
+import app.tidyfox.scanner.access.FileAccess
+import app.tidyfox.scanner.access.FileAccessChecker
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
-import java.time.Clock
-import java.time.Duration
-import java.time.Instant
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import java.io.File
 
-/**
- * A pretend MediaStore. Every add, edit or trash bumps the volume's
- * generation and stamps the row with it, like the real one.
- */
-internal class FakeMediaSource : MediaSource {
+internal class InMemoryFileIndex : FileIndex {
+    val files = MutableStateFlow<Map<Long, FileItem>>(emptyMap())
+    private var nextId = 1L
+    var scansApplied = 0
 
-    private class Volume(var version: String) {
-        var generation = 0L
-        val rows = sortedMapOf<Long, Pair<MediaItem, Long>>() // id -> (item, generationModified)
+    fun add(stamp: FileStamp, trashed: Boolean = false): Long {
+        val id = nextId++
+        files.value += id to stamp.toItem(id).copy(isTrashed = trashed)
+        return id
     }
 
-    private val volumes = linkedMapOf<String, Volume>()
+    private fun live() = files.value.values.filter { !it.isTrashed && !it.isArchived }
 
-    /** Pages handed out by [readPages], to check paging. */
-    val pagesRead = mutableListOf<List<Long>>()
+    override suspend fun liveStamps(prefix: String) =
+        live().filter { it.path.startsWith(prefix) }.map { IndexedStamp(it.id, it.path, it.sizeBytes, it.dateModified) }
 
-    fun addVolume(name: String, version: String = "v1") {
-        volumes[name] = Volume(version)
-    }
-
-    fun removeVolume(name: String) {
-        volumes.remove(name)
-    }
-
-    fun put(volumeName: String, item: MediaItem) {
-        val volume = volumes.getValue(volumeName)
-        volume.generation++
-        volume.rows[item.id] = item to volume.generation
-    }
-
-    /** MediaStore does not bump the generation on delete; the row just disappears. */
-    fun delete(volumeName: String, id: Long) {
-        volumes.getValue(volumeName).rows.remove(id)
-    }
-
-    fun resetMediaStore(volumeName: String, newVersion: String) {
-        val volume = volumes.getValue(volumeName)
-        volume.version = newVersion
-        volume.generation = 0
-        val items = volume.rows.values.map { it.first }
-        volume.rows.clear()
-        items.forEach { put(volumeName, it) }
-    }
-
-    override suspend fun volumeNames(): Set<String> = volumes.keys.toSet()
-
-    override suspend fun version(volumeName: String): String = volumes.getValue(volumeName).version
-
-    override suspend fun generation(volumeName: String): Long = volumes.getValue(volumeName).generation
-
-    override suspend fun readPages(
-        volumeName: String,
-        afterGeneration: Long?,
-        pageSize: Int,
-        onPage: suspend (List<MediaItem>) -> Unit,
-    ) {
-        val matching = volumes.getValue(volumeName).rows.values
-            .filter { (_, generation) -> afterGeneration == null || generation > afterGeneration }
-            .map { it.first }
-        matching.chunked(pageSize).forEach { page ->
-            pagesRead += page.map { it.id }
-            onPage(page)
+    override suspend fun applyScan(changes: ScanChanges) {
+        if (changes.isEmpty) return
+        scansApplied++
+        var map = files.value - changes.removedIds.toSet()
+        changes.changed.forEach { (id, stamp) ->
+            map = map + (id to map.getValue(id).copy(sizeBytes = stamp.sizeBytes, dateModified = stamp.dateModified))
         }
+        changes.added.forEach { stamp -> val id = nextId++; map = map + (id to stamp.toItem(id)) }
+        files.value = map
     }
+
+    override suspend fun findAll(ids: Collection<Long>) = ids.mapNotNull { files.value[it] }
+    override suspend fun findByPath(path: String) = files.value.values.firstOrNull { it.path == path }
+
+    override suspend fun relocate(id: Long, path: String, name: String, folder: String, trashed: Boolean, archived: Boolean) {
+        files.value += id to files.value.getValue(id).copy(path = path, name = name, ext = extensionOf(name), folder = folder, isTrashed = trashed, isArchived = archived)
+    }
+
+    override fun observeKindTotals(): Flow<List<KindTotal>> = files.map { map ->
+        map.values.groupBy { FileKind.of(it.ext) }.map { (k, v) -> KindTotal(k, v.size, v.sumOf { it.sizeBytes }) }
+    }
+
+    override fun observeLargest(limit: Int) = files.map { it.values.sortedByDescending { f -> f.sizeBytes }.take(limit) }
+    override fun observeLive() = files.map { live() }
+
+    val paths: Set<String> get() = files.value.values.map { it.path }.toSet()
+
+    private fun FileStamp.toItem(id: Long) = FileItem(
+        id = id, path = path, name = name, ext = ext, folder = folder, sizeBytes = sizeBytes,
+        dateModified = dateModified, indexStatus = Extractable.initialStatus(ext),
+    )
 }
 
-/** A [MediaIndex] backed by maps; the Room version is tested in :core:db. */
-internal class InMemoryMediaIndex : MediaIndex {
-
-    val items = linkedMapOf<Long, MediaItem>()
-    val states = linkedMapOf<String, ScanState>()
-
-    override suspend fun allIds(): Set<Long> = items.keys.toSet()
-
-    override suspend fun count(): Int = items.size
-
-    override suspend fun find(id: Long): MediaItem? = items[id]
-
-    override suspend fun scanState(volumeName: String): ScanState? = states[volumeName]
-
-    override suspend fun applyScan(
-        upserts: List<MediaItem>,
-        removedIds: Collection<Long>,
-        newStates: Collection<ScanState>,
-    ) {
-        upserts.forEach { items[it.id] = it }
-        removedIds.forEach { items.remove(it) }
-        newStates.forEach { states[it.volumeName] = it }
-    }
-
-    override fun observeBucketTotals(): Flow<List<BucketTotal>> = emptyFlow()
-
-    override fun observeTypeTotals(): Flow<List<TypeTotal>> = emptyFlow()
-
-    override fun observeLargest(limit: Int): Flow<List<MediaItem>> = emptyFlow()
-
-    override suspend fun findAll(ids: Collection<Long>): List<MediaItem> = ids.mapNotNull { items[it] }
-
-    override suspend fun setTrashed(ids: Collection<Long>, trashed: Boolean) {
-        ids.forEach { id -> items[id]?.let { items[id] = it.copy(isTrashed = trashed) } }
-    }
-
-    override fun observeLibrary(): Flow<List<MediaItem>> = emptyFlow()
+internal class FakeRoots(var mounted: List<File>) : StorageRoots {
+    override fun volumes() = mounted
 }
 
-/** A clock that only moves when the test says so. */
-internal class MutableClock(var now: Instant = Instant.parse("2026-12-20T09:00:00Z")) : Clock() {
-    override fun instant(): Instant = now
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-    override fun withZone(zone: ZoneId?): Clock = this
-    fun advance(duration: Duration) {
-        now += duration
-    }
+internal class FakeAccess(var access: FileAccess, var folders: List<PickedFolder> = emptyList()) : FileAccessChecker {
+    override fun current() = access
+    override fun pickedFolders() = folders
+    override fun addPickedFolder(treeUri: String) = Unit
+    override fun removePickedFolder(treeUri: String) = Unit
 }
 
-internal fun testMedia(id: Long, sizeBytes: Long = 1_000, displayName: String = "IMG_$id.jpg") = MediaItem(
-    id = id,
-    uri = "content://media/external_primary/images/media/$id",
-    relativePath = "DCIM/Camera/",
-    displayName = displayName,
-    mimeType = "image/jpeg",
-    sizeBytes = sizeBytes,
-    dateAdded = Instant.parse("2026-06-01T10:00:00Z"),
-    dateModified = Instant.parse("2026-06-01T10:00:00Z"),
-    dateTaken = Instant.parse("2026-06-01T09:59:58Z"),
-    width = 4000,
-    height = 3000,
-    bucket = Bucket.CAMERA,
-    isFavorite = false,
-    isTrashed = false,
-)
+/** A picked folder backed by a map of document id to children. */
+internal class MapDocumentTree(private val children: Map<String, List<TreeNode>>) : DocumentTree {
+    override fun children(folder: PickedFolder, parentDocumentId: String) = children[parentDocumentId].orEmpty()
+    override fun documentUri(folder: PickedFolder, documentId: String) = folder.documentPrefix + documentId
+}
+
+/** Writes [content] to [relative] under [root] with a fixed modified time, creating folders. */
+internal fun File.write(relative: String, content: String = "x", modifiedSeconds: Long = 1_700_000_000L): File =
+    resolve(relative).apply {
+        parentFile!!.mkdirs()
+        writeText(content)
+        setLastModified(modifiedSeconds * 1000)
+    }

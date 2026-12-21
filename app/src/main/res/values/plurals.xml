@@ -29,4 +29,63 @@
         <item quantity="one">%1$,d of %2$,d file</item>
         <item quantity="other">%1$,d of %2$,d files</item>
     </plurals>
+
+    <!-- %2$s is a size. -->
+    <plurals name="home_total">
+        <item quantity="one">%1$,d file · %2$s</item>
+        <item quantity="other">%1$,d files · %2$s</item>
+    </plurals>
+    <!-- Quantity follows the total: "1 of 1 file", "2 of 5 files"; %3$s is the size of the ticked files. -->
+    <plurals name="review_ticked_of_size">
+        <item quantity="one">%1$,d of %2$,d file · %3$s</item>
+        <item quantity="other">%1$,d of %2$,d files · %3$s</item>
+    </plurals>
+    <plurals name="review_confirm_archive">
+        <item quantity="one">Archive %,d file</item>
+        <item quantity="other">Archive %,d files</item>
+    </plurals>
+    <plurals name="review_confirm_trash">
+        <item quantity="one">Trash %,d file</item>
+        <item quantity="other">Trash %,d files</item>
+    </plurals>
+    <plurals name="review_second_body">
+        <item quantity="one">You are about to change %1$,d file (%2$s). Every file can still be undone. Go ahead?</item>
+        <item quantity="other">You are about to change %1$,d files (%2$s). Every file can still be undone. Go ahead?</item>
+    </plurals>
+    <plurals name="review_archived_title">
+        <item quantity="one">Archived %,d file</item>
+        <item quantity="other">Archived %,d files</item>
+    </plurals>
+    <plurals name="review_trashed_title">
+        <item quantity="one">Moved %,d file to trash</item>
+        <item quantity="other">Moved %,d files to trash</item>
+    </plurals>
+    <plurals name="review_undone_title">
+        <item quantity="one">Put back %,d file</item>
+        <item quantity="other">Put back %,d files</item>
+    </plurals>
+    <plurals name="review_not_moved">
+        <item quantity="one">%,d file could not be changed and is where it was.</item>
+        <item quantity="other">%,d files could not be changed and are where they were.</item>
+    </plurals>
+    <plurals name="review_not_put_back">
+        <item quantity="one">%,d file could not be put back; it is still in Trash and archive.</item>
+        <item quantity="other">%,d files could not be put back; they are still in Trash and archive.</item>
+    </plurals>
+    <plurals name="violation_favorites">
+        <item quantity="one">%,d favorite was suggested, not picked by you. Favorites are only changed when you pick them yourself.</item>
+        <item quantity="other">%,d favorites were suggested, not picked by you. Favorites are only changed when you pick them yourself.</item>
+    </plurals>
+    <plurals name="violation_not_in_place">
+        <item quantity="one">%,d file is already in the trash or an archive.</item>
+        <item quantity="other">%,d files are already in the trash or an archive.</item>
+    </plurals>
+    <plurals name="trash_archive_days_left">
+        <item quantity="one">The zip stays. The originals are kept in the trash for %d more day.</item>
+        <item quantity="other">The zip stays. The originals are kept in the trash for %d more days.</item>
+    </plurals>
+    <plurals name="trash_more_files">
+        <item quantity="one">and %,d more file</item>
+        <item quantity="other">and %,d more files</item>
+    </plurals>
 </resources>

@@ -1,0 +1,78 @@
+package app.tidyfox.ui.onboarding
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import app.tidyfox.R
+import app.tidyfox.ui.theme.TidyfoxTheme
+
+/**
+ * Explains all-files access before asking for it, and offers the folder
+ * picker to anyone who would rather not give it.
+ */
+@Composable
+fun OnboardingScreen(onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Spacer(Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.onboarding_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(stringResource(R.string.onboarding_why), style = MaterialTheme.typography.bodyLarge)
+            Point(R.string.onboarding_point_offline_title, R.string.onboarding_point_offline_body)
+            Point(R.string.onboarding_point_read_title, R.string.onboarding_point_read_body)
+            Point(R.string.onboarding_point_safe_title, R.string.onboarding_point_safe_body)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = onAllowAllFilesClick, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.onboarding_allow_all_files))
+            }
+            OutlinedButton(onClick = onPickFolderClick, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.onboarding_pick_folder))
+            }
+            Text(
+                stringResource(R.string.onboarding_pick_folder_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Point(title: Int, body: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun OnboardingPreview() = TidyfoxTheme { OnboardingScreen({}, {}) }

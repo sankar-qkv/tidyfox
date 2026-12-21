@@ -5,6 +5,7 @@ import app.tidyfox.core.db.journal.JournalEntity
 import app.tidyfox.core.model.ActionType
 import app.tidyfox.core.model.JournalEntry
 import app.tidyfox.core.model.JournalState
+import app.tidyfox.core.model.JournalTarget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -29,22 +30,35 @@ internal class RoomActionJournal(private val db: TidyfoxDatabase) : ActionJourna
 
     override suspend fun batch(batchId: String): List<JournalEntry> = dao.batch(batchId).map { it.toModel() }
 
-    override suspend fun inState(state: JournalState): List<JournalEntry> = dao.inState(state).map { it.toModel() }
+    override suspend fun inState(target: JournalTarget, state: JournalState): List<JournalEntry> =
+        dao.inState(target, state).map { it.toModel() }
 
-    override fun observe(type: ActionType, state: JournalState): Flow<List<JournalEntry>> =
-        dao.observe(type, state).map { rows -> rows.map { it.toModel() } }
+    override fun observe(target: JournalTarget, type: ActionType, state: JournalState): Flow<List<JournalEntry>> =
+        dao.observe(target, type, state).map { rows -> rows.map { it.toModel() } }
+
+    override fun observe(target: JournalTarget, states: Set<JournalState>): Flow<List<JournalEntry>> =
+        dao.observeStates(target, states.toList()).map { rows -> rows.map { it.toModel() } }
 }
 
 internal fun JournalEntry.toEntity() = JournalEntity(
     id = id,
     batchId = batchId,
     type = type,
+    target = target,
     mediaId = mediaId,
     uri = uri,
+    fileId = fileId,
     displayName = displayName,
     relativePath = relativePath,
     afterDisplayName = afterDisplayName,
     afterRelativePath = afterRelativePath,
+    beforePath = beforePath,
+    afterPath = afterPath,
+    archivePath = archivePath,
+    archiveEntry = archiveEntry,
+    restoredPath = restoredPath,
+    sha256 = sha256,
+    dateModified = dateModified?.toEpochMilli(),
     sizeBytes = sizeBytes,
     reason = reason,
     state = state,
@@ -57,12 +71,21 @@ internal fun JournalEntity.toModel() = JournalEntry(
     id = id,
     batchId = batchId,
     type = type,
+    target = target,
     mediaId = mediaId,
     uri = uri,
+    fileId = fileId,
     displayName = displayName,
     relativePath = relativePath,
     afterDisplayName = afterDisplayName,
     afterRelativePath = afterRelativePath,
+    beforePath = beforePath,
+    afterPath = afterPath,
+    archivePath = archivePath,
+    archiveEntry = archiveEntry,
+    restoredPath = restoredPath,
+    sha256 = sha256,
+    dateModified = dateModified?.let(Instant::ofEpochMilli),
     sizeBytes = sizeBytes,
     reason = reason,
     state = state,

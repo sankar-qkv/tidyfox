@@ -5,12 +5,12 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Guards the safety model in the source itself:
- * - no code anywhere can delete a media file for good;
- * - only this module may ask MediaStore to change files.
- *
- * It reads every production Kotlin file in the repository, so a new module
- * is covered the moment it is added.
+ * Guards the safety model in the source itself. It reads every production
+ * Kotlin file in the repository, so a new module is covered the moment it is
+ * added:
+ * - nothing can delete a file for good, except the 30-day trash purge;
+ * - only the actions module can change, move, archive or trash a file;
+ * - nothing outside the app shell logs at all, so file contents cannot reach a log.
  */
 class SourceSafetyTest {
 
@@ -23,36 +23,63 @@ class SourceSafetyTest {
         .map { it.relativeTo(repoRoot).invariantSeparatorsPath to it.readText() }
         .toList()
 
+    private fun hits(apis: List<String>, allowed: (String) -> Boolean): List<String> = sources
+        .filterNot { (path, _) -> allowed(path) }
+        .flatMap { (path, text) -> apis.filter { it in text }.map { "$path uses $it" } }
+
     @Test
     fun theSourceTreeWasFound() {
         assertWithMessage("expected to find production sources under $repoRoot")
-            .that(sources.map { it.first }).contains("actions/src/main/kotlin/app/tidyfox/actions/JournaledActionExecutor.kt")
+            .that(sources.map { it.first })
+            .containsAtLeast(PURGER, "actions/src/main/kotlin/app/tidyfox/actions/JournaledFileActionExecutor.kt")
     }
 
     @Test
-    fun nothingCanDeleteAFileForGood() {
-        val forbidden = listOf(
+    fun nothingButTheTrashPurgeCanDeleteAFileForGood() {
+        val deleting = listOf(
             "createDeleteRequest",
             "contentResolver.delete(",
             "resolver.delete(",
             "deleteRecursively(",
             "Files.delete(",
+            "Files.deleteIfExists(",
+            "deleteOnExit(",
+            ".delete()",
         )
-        val hits = sources.flatMap { (path, text) ->
-            forbidden.filter { it in text }.map { "$path uses $it" }
-        }
-        assertWithMessage("Files must go to the trash, never be deleted outright").that(hits).isEmpty()
+        assertWithMessage("Files go to the trash; only $PURGER removes trash after 30 days")
+            .that(hits(deleting) { it == PURGER }).isEmpty()
     }
 
     @Test
     fun onlyTheActionsModuleChangesFiles() {
-        val writeApis = listOf("createTrashRequest", "createWriteRequest", "createFavoriteRequest", ".update(")
-        val hits = sources
-            .filterNot { (path, _) -> path.startsWith("actions/") || path.startsWith("core/db/") }
-            .flatMap { (path, text) ->
-                writeApis.filter { api -> api in text && (api != ".update(" || "contentResolver" in text) }
-                    .map { "$path uses $it" }
-            }
-        assertWithMessage("Only :actions may ask MediaStore to change a file").that(hits).isEmpty()
+        val writing = listOf(
+            "createTrashRequest",
+            "createWriteRequest",
+            "createFavoriteRequest",
+            "Files.move(",
+            "Files.copy(",
+            ".renameTo(",
+            "FileOutputStream(",
+            ".outputStream(",
+            "writeBytes(",
+            "writeText(",
+            "Files.write",
+            "ZipOutputStream",
+            "createDirectories(",
+            ".mkdir",
+            "setLastModified(",
+            "MediaScannerConnection",
+        )
+        assertWithMessage("Only :actions may change a file").that(hits(writing) { it.startsWith("actions/") }).isEmpty()
+    }
+
+    @Test
+    fun onlyTheAppShellLogsAndNeverAFileName() {
+        val logging = listOf("android.util.Log", "println(", "Timber")
+        assertWithMessage("Modules that read files must not log").that(hits(logging) { it.startsWith("app/") }).isEmpty()
+    }
+
+    private companion object {
+        const val PURGER = "actions/src/main/kotlin/app/tidyfox/actions/TrashPurger.kt"
     }
 }

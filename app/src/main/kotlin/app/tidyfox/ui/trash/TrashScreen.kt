@@ -1,6 +1,5 @@
 package app.tidyfox.ui.trash
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,13 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -27,167 +24,120 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidyfox.R
-import app.tidyfox.actions.TrashBatch
+import app.tidyfox.actions.FileBatch
+import app.tidyfox.core.model.ActionType
 import app.tidyfox.ui.common.BackTopBar
-import app.tidyfox.ui.common.ConsentEffect
 import app.tidyfox.ui.common.fileSize
-import coil3.compose.AsyncImage
+import java.io.File
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.temporal.ChronoUnit
 
 @Composable
 fun TrashRoute(onBack: () -> Unit, viewModel: TrashViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val consent by viewModel.consent.collectAsStateWithLifecycle()
-    ConsentEffect(consent, onLaunched = viewModel::onConsentLaunched, onResult = viewModel::onConsentResult)
-    TrashScreen(
-        state = state,
-        now = Instant.now(),
-        onBack = onBack,
-        onRestore = viewModel::restore,
-        onMessageShown = viewModel::onMessageShown,
-    )
+    TrashScreen(state, onBack, viewModel::undo, viewModel::messageShown)
 }
 
 @Composable
-fun TrashScreen(
-    state: TrashUiState,
-    now: Instant,
-    onBack: () -> Unit,
-    onRestore: (String) -> Unit,
-    onMessageShown: () -> Unit,
-) {
+fun TrashScreen(state: TrashUiState, onBack: () -> Unit, onUndo: (String) -> Unit, onMessageShown: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
-    val restoredMessage = state.lastRestore?.let {
-        pluralStringResource(R.plurals.restored_title, it.succeeded, it.succeeded)
+    val message = state.lastUndo?.let { pluralStringResource(R.plurals.review_undone_title, it.succeeded, it.succeeded) }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(message)
+            onMessageShown()
+        }
     }
-    val failedMessage = stringResource(R.string.restore_failed)
-    LaunchedEffect(restoredMessage, state.restoreFailed) {
-        val message = restoredMessage ?: failedMessage.takeIf { state.restoreFailed } ?: return@LaunchedEffect
-        snackbar.showSnackbar(message)
-        onMessageShown()
-    }
-
     Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.trash_title), onBack) },
+        topBar = { BackTopBar(stringResource(R.string.history_title), onBack) },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        val batches = state.batches
         when {
-            batches == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
-            batches.isEmpty() -> Column(
-                modifier = Modifier.fillMaxSize().padding(padding).padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(R.string.trash_empty_title), style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    stringResource(R.string.trash_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
+            state.loading -> Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            state.batches.isEmpty() -> Text(
+                stringResource(R.string.history_empty),
+                modifier = Modifier.padding(padding).padding(24.dp),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item(key = "intro") {
-                    Text(
-                        stringResource(R.string.trash_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
-                }
-                items(batches, key = { it.batchId }) { batch ->
-                    BatchCard(
-                        batch = batch,
-                        now = now,
-                        restoring = state.restoringBatchId == batch.batchId,
-                        restoreEnabled = state.restoringBatchId == null,
-                        onRestore = { onRestore(batch.batchId) },
-                    )
+                item { Text(stringResource(R.string.trash_explain), style = MaterialTheme.typography.bodyMedium) }
+                items(state.batches, key = { it.batchId }) { batch ->
+                    BatchCard(batch, state.now, batch.batchId in state.undoing) { onUndo(batch.batchId) }
                 }
             }
         }
     }
 }
+
+/** Whole days left before the purge, rounded up, so a batch trashed a minute ago shows 30, not 29. */
+internal fun daysLeft(purgedAt: Instant, now: Instant): Long {
+    val hours = Duration.between(now, purgedAt).toHours().coerceAtLeast(0)
+    return (hours + HOURS_PER_DAY - 1) / HOURS_PER_DAY
+}
+
+private const val HOURS_PER_DAY = 24L
+private val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 @Composable
-private fun BatchCard(batch: TrashBatch, now: Instant, restoring: Boolean, restoreEnabled: Boolean, onRestore: () -> Unit) {
-    val date = remember(batch.trashedAt) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault()).format(batch.trashedAt)
-    }
-    // Rounded up, so a batch trashed a minute ago shows the full 30 days.
-    val hoursLeft = ChronoUnit.HOURS.between(now, batch.expiresAt).coerceAtLeast(0)
-    val daysLeft = ((hoursLeft + HOURS_PER_DAY - 1) / HOURS_PER_DAY).toInt()
+private fun BatchCard(batch: FileBatch, now: Instant, undoing: Boolean, onUndo: () -> Unit) {
+    val days = daysLeft(batch.purgedAt, now).toInt()
+    val archive = batch.type == ActionType.ARCHIVE
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "${pluralStringResource(R.plurals.file_count, batch.fileCount, batch.fileCount)} · ${fileSize(batch.totalBytes)}",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        stringResource(R.string.trash_batch_moved, date),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        pluralStringResource(R.plurals.trash_days_left, daysLeft, daysLeft),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (restoring) {
-                    CircularProgressIndicator(Modifier.size(32.dp))
-                } else {
-                    FilledTonalButton(onClick = onRestore, enabled = restoreEnabled) {
-                        Icon(painterResource(R.drawable.ic_restore), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.action_restore), modifier = Modifier.padding(start = 6.dp))
-                    }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                stringResource(
+                    if (archive) R.string.trash_batch_archive else R.string.trash_batch_trash,
+                    pluralStringResource(R.plurals.file_count, batch.fileCount, batch.fileCount),
+                    fileSize(batch.totalBytes),
+                ),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                dateFormat.format(batch.appliedAt.atZone(ZoneId.systemDefault())),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (archive) {
+                batch.entries.firstNotNullOfOrNull { it.archivePath }?.let {
+                    Text(File(it).name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                batch.entries.take(PREVIEW_COUNT).forEach { entry ->
-                    AsyncImage(
-                        model = entry.uri,
-                        contentDescription = entry.displayName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                }
-                if (batch.fileCount > PREVIEW_COUNT) {
-                    Box(
-                        Modifier.size(48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text("+${batch.fileCount - PREVIEW_COUNT}", style = MaterialTheme.typography.labelMedium)
-                    }
+            Text(
+                if (archive) {
+                    pluralStringResource(R.plurals.trash_archive_days_left, days, days)
+                } else {
+                    pluralStringResource(R.plurals.trash_days_left, days, days)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            batch.entries.take(PREVIEW_NAMES).forEach {
+                Text(it.displayName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            }
+            if (batch.fileCount > PREVIEW_NAMES) {
+                val more = batch.fileCount - PREVIEW_NAMES
+                Text(pluralStringResource(R.plurals.trash_more_files, more, more), style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                FilledTonalButton(onClick = onUndo, enabled = !undoing) {
+                    Text(stringResource(if (archive) R.string.trash_unarchive else R.string.trash_restore))
                 }
             }
         }
     }
 }
 
-private const val PREVIEW_COUNT = 5
-private const val HOURS_PER_DAY = 24L
+private const val PREVIEW_NAMES = 3

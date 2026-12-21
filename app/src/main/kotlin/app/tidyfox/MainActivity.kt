@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import app.tidyfox.ui.TidyfoxApp
+import app.tidyfox.ui.TidyfoxRoot
 import app.tidyfox.ui.theme.TidyfoxTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             TidyfoxTheme {
-                TidyfoxApp()
+                TidyfoxRoot()
             }
         }
     }

@@ -3,185 +3,157 @@ package app.tidyfox.ui.review
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.tidyfox.actions.ActionExecutor
-import app.tidyfox.actions.ActionPlan
-import app.tidyfox.actions.BatchResult
-import app.tidyfox.actions.ConsentRequest
-import app.tidyfox.actions.DraftPlans
-import app.tidyfox.actions.PlannedTrash
-import app.tidyfox.actions.SafetyViolation
-import app.tidyfox.actions.TrashStart
-import app.tidyfox.scanner.work.ScanScheduler
+import app.tidyfox.actions.ActionOutcome
+import app.tidyfox.actions.FileActionExecutor
+import app.tidyfox.actions.FileBatchResult
+import app.tidyfox.actions.FileDraftPlans
+import app.tidyfox.actions.FileOperation
+import app.tidyfox.actions.FilePlan
+import app.tidyfox.actions.FileSafetyViolation
+import app.tidyfox.core.common.StorageRoots
+import app.tidyfox.core.model.file.FileItem
+import app.tidyfox.scanner.work.FileScanScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 
+/** What review can do with the ticked files. Archive comes first: old notes are often worth keeping. */
+enum class ReviewOperation { ARCHIVE, TRASH }
+
 sealed interface ReviewUiState {
-    /** The draft is gone (Android ended the app before review). Nothing was changed. */
+    /** The draft is gone (Android ended the app); nothing was changed. */
     data object Expired : ReviewUiState
 
     data class Reviewing(
-        val items: List<PlannedTrash>,
+        val items: List<FileItem>,
         val ticked: Set<Long>,
+        val operation: ReviewOperation,
+        val zipName: String,
+        /** Where the zip goes, shown under the name: "Archive" on main storage. */
+        val zipFolder: String,
         val busy: Boolean = false,
-        val askSecondConfirmation: Boolean = false,
-        val refusal: List<SafetyViolation> = emptyList(),
-        val failed: Boolean = false,
+        val secondConfirmation: SecondConfirmation? = null,
+        val refusal: List<FileSafetyViolation> = emptyList(),
     ) : ReviewUiState {
-        val tickedCount: Int get() = ticked.size
-        val tickedBytes: Long get() = items.filter { it.item.id in ticked }.sumOf { it.item.sizeBytes }
+        val tickedItems: List<FileItem> get() = items.filter { it.id in ticked }
+        val tickedBytes: Long get() = tickedItems.sumOf { it.sizeBytes }
+        val canConfirm: Boolean get() = ticked.isNotEmpty() && !busy && (operation == ReviewOperation.TRASH || zipName.isNotBlank())
     }
 
-    data class Trashed(val result: BatchResult, val undoing: Boolean = false) : ReviewUiState
+    data class SecondConfirmation(val fileCount: Int, val totalBytes: Long)
 
-    data class Undone(val result: BatchResult) : ReviewUiState
+    data class Done(val result: FileBatchResult, val undoing: Boolean = false) : ReviewUiState
+
+    data class Undone(val result: FileBatchResult) : ReviewUiState
 }
 
 /**
- * The preview-and-confirm step every action goes through: the user sees each
- * file and why it was picked, can untick any of them, and confirms once.
- * Android then shows its own dialog for the whole batch.
+ * Shows every file of a draft plan with its reason and size, lets the user
+ * untick any, choose archive or trash, and confirm once. The executor checks
+ * the safety rules again before anything moves.
  */
 @HiltViewModel
 class ReviewViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
-    private val draftPlans: DraftPlans,
-    private val executor: ActionExecutor,
-    private val scanScheduler: ScanScheduler,
+    drafts: FileDraftPlans,
+    private val executor: FileActionExecutor,
+    private val roots: StorageRoots,
+    private val scanScheduler: FileScanScheduler,
+    clock: Clock,
 ) : ViewModel() {
 
-    private val planId: String = checkNotNull(savedState[KEY_PLAN_ID]) { "Review needs a plan id" }
-    private val plan: ActionPlan? = draftPlans.get(planId)
+    private val draft: FilePlan? = savedState.get<String>(KEY_PLAN_ID)?.let(drafts::get)
+    private val archiveFolder: File? = roots.volumes().firstOrNull()?.let { File(it, ARCHIVE_FOLDER) }
 
-    private val _uiState = MutableStateFlow(initialState())
+    private val _uiState = MutableStateFlow(initialState(LocalDate.now(clock)))
     val uiState: StateFlow<ReviewUiState> = _uiState.asStateFlow()
 
-    private val _consent = MutableStateFlow<ConsentRequest?>(null)
-
-    /** Android's dialog to open next; the screen opens it and calls [onConsentLaunched]. */
-    val consent: StateFlow<ConsentRequest?> = _consent.asStateFlow()
-
-    private var awaiting: Awaiting? = null
-
-    private fun initialState(): ReviewUiState {
-        val plan = plan ?: return ReviewUiState.Expired
+    private fun initialState(today: LocalDate): ReviewUiState {
+        val plan = draft ?: return ReviewUiState.Expired
         val ticked = savedState.get<LongArray>(KEY_TICKED)?.toSet() ?: plan.ids
-        return ReviewUiState.Reviewing(items = plan.items, ticked = ticked)
+        val operation = savedState.get<String>(KEY_OPERATION)?.let(ReviewOperation::valueOf) ?: ReviewOperation.ARCHIVE
+        val zipName = savedState.get<String>(KEY_ZIP) ?: freeZipName("Tidyfox $today")
+        return ReviewUiState.Reviewing(plan.items.map { it.file }, ticked, operation, zipName, ARCHIVE_FOLDER)
     }
 
-    fun toggle(id: Long) = updateReviewing { state ->
-        if (state.busy) return@updateReviewing state
-        val ticked = if (id in state.ticked) state.ticked - id else state.ticked + id
+    fun toggle(id: Long) = updateReviewing {
+        val ticked = if (id in it.ticked) it.ticked - id else it.ticked + id
         savedState[KEY_TICKED] = ticked.toLongArray()
-        state.copy(ticked = ticked, refusal = emptyList(), failed = false)
+        it.copy(ticked = ticked, refusal = emptyList())
     }
 
-    fun confirm() = start(secondConfirmationGiven = false)
-
-    fun confirmLargeBatch() = start(secondConfirmationGiven = true)
-
-    fun dismissLargeBatch() = updateReviewing { it.copy(askSecondConfirmation = false) }
-
-    fun onConsentLaunched() {
-        _consent.value = null
+    fun setOperation(operation: ReviewOperation) = updateReviewing {
+        savedState[KEY_OPERATION] = operation.name
+        it.copy(operation = operation, refusal = emptyList())
     }
 
-    fun onConsentResult(granted: Boolean) {
-        val pending = awaiting ?: return
-        awaiting = null
+    fun setZipName(name: String) = updateReviewing {
+        savedState[KEY_ZIP] = name
+        it.copy(zipName = name, refusal = emptyList())
+    }
+
+    fun dismissSecondConfirmation() = updateReviewing { it.copy(secondConfirmation = null) }
+
+    fun confirm(secondConfirmationGiven: Boolean = false) {
+        val state = _uiState.value as? ReviewUiState.Reviewing ?: return
+        val base = draft ?: return
+        if (!state.canConfirm) return
+        val operation = when (state.operation) {
+            ReviewOperation.TRASH -> FileOperation.Trash
+            ReviewOperation.ARCHIVE -> FileOperation.Archive(zipPath(state.zipName))
+        }
+        _uiState.value = state.copy(busy = true, secondConfirmation = null, refusal = emptyList())
         viewModelScope.launch {
-            when (pending) {
-                is Awaiting.Trash -> finishTrash(pending.batchId, granted)
-                is Awaiting.Restore -> finishRestore(pending.batchId, granted)
+            _uiState.value = when (val outcome = executor.execute(base.only(state.ticked).copy(operation = operation), secondConfirmationGiven)) {
+                is ActionOutcome.Refused -> state.copy(busy = false, refusal = outcome.violations)
+                is ActionOutcome.NeedsSecondConfirmation ->
+                    state.copy(busy = false, secondConfirmation = ReviewUiState.SecondConfirmation(outcome.fileCount, outcome.totalBytes))
+                is ActionOutcome.Done -> {
+                    scanScheduler.scanNow()
+                    ReviewUiState.Done(outcome.result)
+                }
             }
         }
     }
 
     fun undo() {
-        val state = _uiState.value as? ReviewUiState.Trashed ?: return
-        if (state.undoing) return
-        _uiState.value = state.copy(undoing = true)
+        val done = _uiState.value as? ReviewUiState.Done ?: return
+        if (done.undoing) return
+        _uiState.value = done.copy(undoing = true)
         viewModelScope.launch {
-            val request = runCatchingNonCancel { executor.startRestore(state.result.batchId) }
-            if (request == null) {
-                _uiState.value = state.copy(undoing = false)
-            } else {
-                awaiting = Awaiting.Restore(request.batchId)
-                _consent.value = request
-            }
-        }
-    }
-
-    private fun start(secondConfirmationGiven: Boolean) {
-        val state = _uiState.value as? ReviewUiState.Reviewing ?: return
-        val plan = plan ?: return
-        if (state.busy || state.ticked.isEmpty()) return
-        _uiState.value = state.copy(busy = true, askSecondConfirmation = false, refusal = emptyList(), failed = false)
-        viewModelScope.launch {
-            when (val start = runCatchingNonCancel { executor.startTrash(plan.only(state.ticked), secondConfirmationGiven) }) {
-                null -> updateReviewing { it.copy(busy = false, failed = true) }
-                is TrashStart.NeedsConsent -> {
-                    awaiting = Awaiting.Trash(start.request.batchId)
-                    _consent.value = start.request
-                }
-                is TrashStart.NeedsSecondConfirmation -> updateReviewing { it.copy(busy = false, askSecondConfirmation = true) }
-                is TrashStart.Refused -> updateReviewing { it.copy(busy = false, refusal = start.violations) }
-            }
-        }
-    }
-
-    private suspend fun finishTrash(batchId: String, granted: Boolean) {
-        val result = runCatchingNonCancel { executor.finishTrash(batchId, granted) }
-        if (result != null && result.succeeded > 0) {
-            draftPlans.remove(planId)
-            _uiState.value = ReviewUiState.Trashed(result)
-            scanScheduler.scanNow(forceFull = false)
-        } else {
-            // Declined in Android's dialog, or nothing could be moved: back to review, unchanged.
-            updateReviewing { it.copy(busy = false, failed = granted) }
-        }
-    }
-
-    private suspend fun finishRestore(batchId: String, granted: Boolean) {
-        val trashed = _uiState.value as? ReviewUiState.Trashed ?: return
-        val result = runCatchingNonCancel { executor.finishRestore(batchId, granted) }
-        if (result != null && result.succeeded > 0) {
+            val result = executor.undo(done.result.batchId)
+            scanScheduler.scanNow()
             _uiState.value = ReviewUiState.Undone(result)
-            scanScheduler.scanNow(forceFull = false)
-        } else {
-            _uiState.value = trashed.copy(undoing = false)
         }
     }
 
-    private inline fun updateReviewing(transform: (ReviewUiState.Reviewing) -> ReviewUiState.Reviewing) {
-        _uiState.update { if (it is ReviewUiState.Reviewing) transform(it) else it }
+    private fun zipPath(name: String): String {
+        val trimmed = name.trim()
+        val fileName = if (trimmed.endsWith(".zip", ignoreCase = true)) trimmed else "$trimmed.zip"
+        return File(checkNotNull(archiveFolder) { "No storage volume" }, fileName).path
     }
 
-    private sealed interface Awaiting {
-        val batchId: String
+    /** "Tidyfox 2026-12-21", or "... (2)" when that zip already exists; never a name that would be refused. */
+    private fun freeZipName(base: String): String = generateSequence(1) { it + 1 }
+        .map { n -> if (n == 1) base else "$base ($n)" }
+        .first { archiveFolder == null || !File(archiveFolder, "$it.zip").exists() }
 
-        data class Trash(override val batchId: String) : Awaiting
-
-        data class Restore(override val batchId: String) : Awaiting
+    private inline fun updateReviewing(change: (ReviewUiState.Reviewing) -> ReviewUiState.Reviewing) {
+        _uiState.update { state -> if (state is ReviewUiState.Reviewing && !state.busy) change(state) else state }
     }
 
     internal companion object {
-        /** Matches the property name in the Review destination. */
         const val KEY_PLAN_ID = "planId"
+        const val ARCHIVE_FOLDER = "Archive"
         private const val KEY_TICKED = "ticked"
+        private const val KEY_OPERATION = "operation"
+        private const val KEY_ZIP = "zip_name"
     }
-}
-
-/** Runs [block], turning any failure except cancellation into null. */
-private suspend fun <T> runCatchingNonCancel(block: suspend () -> T): T? = try {
-    block()
-} catch (e: CancellationException) {
-    throw e
-} catch (_: Exception) {
-    null
 }

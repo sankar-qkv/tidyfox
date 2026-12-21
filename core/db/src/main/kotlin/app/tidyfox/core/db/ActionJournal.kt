@@ -3,6 +3,7 @@ package app.tidyfox.core.db
 import app.tidyfox.core.model.ActionType
 import app.tidyfox.core.model.JournalEntry
 import app.tidyfox.core.model.JournalState
+import app.tidyfox.core.model.JournalTarget
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,9 +22,12 @@ interface ActionJournal {
     /** Every row of one batch. */
     suspend fun batch(batchId: String): List<JournalEntry>
 
-    /** Every row in [state], oldest first. */
-    suspend fun inState(state: JournalState): List<JournalEntry>
+    /** Every row of [target] in [state], oldest first. */
+    suspend fun inState(target: JournalTarget, state: JournalState): List<JournalEntry>
 
-    /** Rows of [type] in [state], newest batch first; updates live. */
-    fun observe(type: ActionType, state: JournalState): Flow<List<JournalEntry>>
+    /** Rows of [target] and [type] in [state], newest batch first; updates live. */
+    fun observe(target: JournalTarget, type: ActionType, state: JournalState): Flow<List<JournalEntry>>
+
+    /** Rows of [target] in any of [states], newest batch first; updates live. */
+    fun observe(target: JournalTarget, states: Set<JournalState>): Flow<List<JournalEntry>>
 }

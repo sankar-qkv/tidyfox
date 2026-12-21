@@ -52,6 +52,53 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version2To3KeepsPhotoJournalRowsAndAddsTheDocumentTables() {
+        helper.createDatabase(2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO action_journal (id, batch_id, type, media_id, uri, display_name, relative_path,
+                    after_display_name, after_relative_path, size_bytes, reason, state, created_at, applied_at, undone_at)
+                VALUES (3, 'batch-1', 'TRASH', 7, 'content://media/external_primary/images/media/7', 'IMG_7.jpg',
+                    'DCIM/Camera/', NULL, NULL, 1234, 'PICKED_BY_HAND', 'APPLIED', 1000, 2000, NULL)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(3).use { db ->
+            assertThat(db.firstRow("SELECT target, media_id, uri, state, applied_at FROM action_journal WHERE id = 3"))
+                .containsExactly("MEDIA", "7", "content://media/external_primary/images/media/7", "APPLIED", "2000")
+                .inOrder()
+            // File rows have no MediaStore id or URI.
+            db.execSQL(
+                """
+                INSERT INTO action_journal (batch_id, type, target, media_id, uri, file_id, display_name, relative_path,
+                    before_path, after_path, size_bytes, reason, state, created_at)
+                VALUES ('batch-2', 'ARCHIVE', 'FILE', NULL, NULL, 5, 'a.pdf', 'Documents', '/s/Documents/a.pdf',
+                    '/s/Tidyfox/.trash/batch-2/1/a.pdf', 10, 'PICKED_BY_HAND', 'PENDING', 3000)
+                """.trimIndent(),
+            )
+            assertThat(db.firstRow("SELECT COUNT(*) FROM action_journal WHERE target = 'FILE'")).containsExactly("1")
+            for (table in listOf("file", "doc", "chunk", "chunk_fts", "chunk_vec", "doc_vec", "file_group", "group_member")) {
+                assertThat(db.firstRow("SELECT COUNT(*) FROM $table")).containsExactly("0")
+            }
+        }
+    }
+
+    @Test
+    fun version1MigratesStraightTo3() {
+        helper.createDatabase(1).use { db ->
+            db.execSQL(
+                "INSERT INTO scan_state (volume_name, media_store_version, last_generation, last_full_scan_at) " +
+                    "VALUES ('external_primary', 'v1', 42, 1000)",
+            )
+        }
+
+        helper.runMigrationsAndValidate(3).use { db ->
+            assertThat(db.firstRow("SELECT last_generation FROM scan_state")).containsExactly("42")
+        }
+    }
+
     private fun SQLiteConnection.firstRow(sql: String): List<String> = prepare(sql).use { statement ->
         assertThat(statement.step()).isTrue()
         (0 until statement.getColumnCount()).map { statement.getText(it) }

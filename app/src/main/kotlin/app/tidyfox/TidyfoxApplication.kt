@@ -4,11 +4,10 @@ import android.app.Application
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import app.tidyfox.actions.ActionExecutor
+import app.tidyfox.actions.FileActionExecutor
+import app.tidyfox.actions.work.TrashPurgeScheduler
 import app.tidyfox.core.common.ApplicationScope
-import app.tidyfox.scanner.access.MediaAccess
-import app.tidyfox.scanner.access.MediaAccessChecker
-import app.tidyfox.ui.common.MediaThumbnailFetcher
+import app.tidyfox.ui.photos.common.MediaThumbnailFetcher
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -25,10 +24,10 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
     lateinit var workerFactory: HiltWorkerFactory
 
     @Inject
-    lateinit var actionExecutor: ActionExecutor
+    lateinit var fileActions: FileActionExecutor
 
     @Inject
-    lateinit var accessChecker: MediaAccessChecker
+    lateinit var trashPurge: TrashPurgeScheduler
 
     @Inject
     @ApplicationScope
@@ -36,25 +35,24 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
 
     override fun onCreate() {
         super.onCreate()
+        trashPurge.scheduleDaily()
         settleUnfinishedActions()
     }
 
     /**
-     * A new process has no Android dialog open, so any journal row still
-     * pending was cut off by a crash or by Android ending the app. Settle it
-     * from what MediaStore says now.
+     * A new process is never in the middle of a batch, so any journal row
+     * still pending was cut off by a crash or by Android ending the app.
+     * Settle it from what is on disk now.
      */
     private fun settleUnfinishedActions() {
-        val access = accessChecker.currentAccess()
-        if (access == MediaAccess.DENIED) return
         appScope.launch {
             try {
-                actionExecutor.reconcile(canSeeAllMedia = access == MediaAccess.FULL)
+                fileActions.reconcile()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // Rows stay as they are and are settled on the next start.
-                Log.w(TAG, "Could not settle unfinished actions", e)
+                // Rows stay as they are and are settled on the next start. Never log file names.
+                Log.w(TAG, "Could not settle unfinished actions: ${e.javaClass.simpleName}")
             }
         }
     }
@@ -65,7 +63,7 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
             .setWorkerFactory(workerFactory)
             .build()
 
-    /** Thumbnails come from Android's thumbnail cache; Coil has no network module at all. */
+    /** Thumbnails (v1.1 photo module) come from Android's thumbnail cache; Coil has no network module at all. */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components { add(MediaThumbnailFetcher.Factory()) }

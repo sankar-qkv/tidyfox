@@ -5,20 +5,21 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import app.tidyfox.core.model.Bucket
-import app.tidyfox.core.model.BucketTotal
-import app.tidyfox.core.model.MediaType
-import app.tidyfox.core.model.TypeTotal
-import app.tidyfox.ui.theme.TidyfoxTheme
+import app.tidyfox.core.model.file.FileKind
+import app.tidyfox.core.model.file.KindTotal
+import app.tidyfox.scanner.FileScanResult
+import app.tidyfox.scanner.access.FileAccess
+import app.tidyfox.ui.docFile
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Duration
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class HomeScreenTest {
@@ -26,124 +27,59 @@ class HomeScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private var allowAllClicks = 0
-    private var pickClicks = 0
-    private var trashClicks = 0
-
-    private fun show(state: HomeUiState, limitedAccess: Boolean = false) {
-        compose.setContent {
-            TidyfoxTheme(dynamicColor = false) {
-                HomeScreen(
-                    state = state,
-                    limitedAccess = limitedAccess,
-                    onAllowAllClick = { allowAllClicks++ },
-                    onPickFilesClick = { pickClicks++ },
-                    onTrashClick = { trashClicks++ },
-                )
-            }
-        }
-    }
-
-    private val overview = HomeUiState.Overview(
-        totalBytes = 3_000_000_000,
-        totalFiles = 1_234,
-        photos = TypeTotal(MediaType.IMAGE, 1_200, 1_000_000_000),
-        videos = TypeTotal(MediaType.VIDEO, 34, 2_000_000_000),
-        buckets = listOf(
-            BucketTotal(Bucket.CAMERA, 1_000, 2_500_000_000),
-            BucketTotal(Bucket.WHATSAPP, 234, 500_000_000),
-        ),
-        largest = listOf(
-            testFile(1, 1_500_000_000, name = "VID_holiday.mp4", mimeType = "video/mp4"),
-            testFile(2, 4_000_000, name = "IMG_cat.jpg", relativePath = ""),
-        ),
-        isScanning = false,
+    private val state = HomeUiState(
+        totals = listOf(KindTotal(FileKind.PDF, 2, 300), KindTotal(FileKind.OTHER, 1, 50)),
+        largest = listOf(docFile(1, 200, name = "DBMS notes.pdf")),
+        lastScan = FileScanResult(FileAccess.ALL_FILES, 3, 3, 0, 0, Instant.EPOCH, Duration.ofMillis(1234)),
+        loading = false,
     )
 
+    private var picked = 0
+    private var trash = 0
+
+    private fun show(s: HomeUiState = state, readOnly: Boolean = false) = compose.setContent {
+        HomeScreen(s, readOnly, {}, {}, onPickFilesClick = { picked++ }, onTrashClick = { trash++ })
+    }
+
     private fun scrollTo(text: String) {
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text, substring = true))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(text))
     }
 
     @Test
-    fun firstScanExplainsWhatIsHappening() {
-        show(HomeUiState.FirstScan)
+    fun showsTotalsByKindAndEveryKindRow() {
+        show()
 
-        compose.onNodeWithText("Scanning your photos and videos").assertIsDisplayed()
+        compose.onNodeWithText("3 files · 350 B").assertIsDisplayed()
+        listOf("PDFs", "Slides", "Documents", "Other files").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+        compose.onNodeWithText("Last scan: 3 files in 1.2 s").assertIsDisplayed()
     }
 
     @Test
-    fun emptyPhoneSaysNothingWasFound() {
-        show(HomeUiState.Empty)
+    fun largestFilesSayModifiedNeverOpened() {
+        show()
 
-        compose.onNodeWithText("No photos or videos found").assertIsDisplayed()
+        scrollTo("DBMS notes.pdf")
+        compose.onNodeWithText("DBMS notes.pdf").assertIsDisplayed()
+        compose.onNodeWithText("Documents · modified Nov 2024").assertIsDisplayed()
     }
 
     @Test
-    fun overviewShowsTotalsBucketsAndLargestFiles() {
-        show(overview)
-
-        compose.onNodeWithText("Photos and videos").assertIsDisplayed()
-        compose.onNodeWithText("1,234 files").assertIsDisplayed()
-        scrollTo("Camera")
-        compose.onNodeWithText("Camera").assertIsDisplayed()
-        scrollTo("WhatsApp")
-        compose.onNodeWithText("WhatsApp").assertIsDisplayed()
-        scrollTo("VID_holiday.mp4")
-        compose.onNodeWithText("VID_holiday.mp4").assertIsDisplayed()
-        compose.onNodeWithText("Video · DCIM/Camera").assertIsDisplayed()
-    }
-
-    @Test
-    fun fileInTheStorageRootShowsMainStorage() {
-        show(overview)
-
-        scrollTo("IMG_cat.jpg")
-        compose.onNodeWithText("Main storage").assertIsDisplayed()
-    }
-
-    @Test
-    fun scanProgressShowsOnlyWhileRescanning() {
-        show(overview.copy(isScanning = true))
-        compose.onNodeWithTag(TAG_SCAN_PROGRESS).assertIsDisplayed()
-    }
-
-    @Test
-    fun noScanProgressWhenIdle() {
-        show(overview)
-        compose.onNodeWithTag(TAG_SCAN_PROGRESS).assertDoesNotExist()
-    }
-
-    @Test
-    fun limitedAccessCardOffersFullAccess() {
-        show(overview, limitedAccess = true)
-
-        compose.onNodeWithText("Allow all").performClick()
-
-        assertThat(allowAllClicks).isEqualTo(1)
-    }
-
-    @Test
-    fun fullAccessHasNoLimitedCard() {
-        show(overview, limitedAccess = false)
-        compose.onNodeWithText("Allow all").assertDoesNotExist()
-    }
-
-    @Test
-    fun trashButtonOpensTrash() {
-        show(HomeUiState.Empty)
-
-        compose.onNodeWithContentDescription("Trash").performClick()
-
-        assertThat(trashClicks).isEqualTo(1)
-    }
-
-    @Test
-    fun overviewOffersToCleanUpByHand() {
-        show(overview)
+    fun pickFilesAndTrashOpenTheirScreens() {
+        show()
 
         scrollTo("Pick files")
         compose.onNodeWithText("Pick files").performClick()
+        compose.onNodeWithContentDescription("Trash and archive").performClick()
 
-        assertThat(pickClicks).isEqualTo(1)
+        assertThat(picked).isEqualTo(1)
+        assertThat(trash).isEqualTo(1)
+    }
+
+    @Test
+    fun pickedFoldersAreReadOnlyAndOfferNoCleanup() {
+        show(readOnly = true)
+
+        compose.onNodeWithText("Picked folders are read-only").assertIsDisplayed()
+        compose.onNodeWithText("Pick files").assertDoesNotExist()
     }
 }

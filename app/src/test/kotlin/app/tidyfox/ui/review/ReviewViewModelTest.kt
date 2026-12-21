@@ -1,14 +1,15 @@
 package app.tidyfox.ui.review
 
 import androidx.lifecycle.SavedStateHandle
-import app.tidyfox.actions.ActionPlan
-import app.tidyfox.actions.DraftPlans
-import app.tidyfox.actions.SafetyViolation
-import app.tidyfox.core.model.ActionReason
-import app.tidyfox.scanner.work.ScanScheduler
-import app.tidyfox.ui.FakeActionExecutor
-import app.tidyfox.ui.home.FakeScanScheduler
-import app.tidyfox.ui.home.testFile
+import app.tidyfox.actions.ActionOutcome
+import app.tidyfox.actions.FileDraftPlans
+import app.tidyfox.actions.FileOperation
+import app.tidyfox.actions.FilePlan
+import app.tidyfox.actions.FileSafetyViolation
+import app.tidyfox.ui.FakeFileActionExecutor
+import app.tidyfox.ui.FakeFileScanScheduler
+import app.tidyfox.ui.FakeStorageRoots
+import app.tidyfox.ui.docFile
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,17 +18,24 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class) // Dispatchers.setMain / resetMain
-@RunWith(RobolectricTestRunner::class)
 class ReviewViewModelTest {
 
-    private val drafts = DraftPlans()
-    private val executor = FakeActionExecutor()
-    private val scheduler = CountingScanScheduler()
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val drafts = FileDraftPlans()
+    private val executor = FakeFileActionExecutor()
+    private val scheduler = FakeFileScanScheduler()
+    private val clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -35,9 +43,12 @@ class ReviewViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel(plan: ActionPlan? = ActionPlan.pickedByHand(listOf(testFile(1, 100), testFile(2, 200)))): ReviewViewModel {
+    private fun viewModel(plan: FilePlan? = FilePlan.pickedByHand(FileOperation.Trash, listOf(docFile(1, 100), docFile(2, 200)))): ReviewViewModel {
         val planId = plan?.let(drafts::put) ?: "missing"
-        return ReviewViewModel(SavedStateHandle(mapOf(ReviewViewModel.KEY_PLAN_ID to planId)), drafts, executor, scheduler)
+        return ReviewViewModel(
+            SavedStateHandle(mapOf(ReviewViewModel.KEY_PLAN_ID to planId)),
+            drafts, executor, FakeStorageRoots(listOf(temp.root)), scheduler, clock,
+        )
     }
 
     private val ReviewViewModel.reviewing get() = uiState.value as ReviewUiState.Reviewing
@@ -52,120 +63,93 @@ class ReviewViewModelTest {
     }
 
     @Test
-    fun everyFileStartsTicked() {
+    fun reviewOpensOnArchiveWithEveryFileTicked() {
         val vm = viewModel()
 
+        assertThat(vm.reviewing.operation).isEqualTo(ReviewOperation.ARCHIVE)
         assertThat(vm.reviewing.ticked).containsExactly(1L, 2L)
         assertThat(vm.reviewing.tickedBytes).isEqualTo(300)
+        assertThat(vm.reviewing.zipName).isEqualTo("Tidyfox 2026-12-21")
     }
 
     @Test
-    fun onlyTickedFilesAreSent() {
+    fun theSuggestedZipNameNeverClashesWithAnExistingZip() {
+        File(temp.root, "Archive").mkdirs()
+        File(temp.root, "Archive/Tidyfox 2026-12-21.zip").writeText("x")
+
+        assertThat(viewModel().reviewing.zipName).isEqualTo("Tidyfox 2026-12-21 (2)")
+    }
+
+    @Test
+    fun archiveSendsOnlyTickedFilesIntoAZipInTheArchiveFolder() {
         val vm = viewModel()
         vm.toggle(1)
+        vm.setZipName("DBMS 2024")
 
         vm.confirm()
 
-        assertThat(executor.lastPlan?.ids).containsExactly(2L)
-        assertThat(vm.consent.value?.fileCount).isEqualTo(1)
-    }
-
-    @Test
-    fun confirmingInAndroidsDialogShowsTheResultAndRescans() {
-        val vm = viewModel()
-        vm.confirm()
-        vm.onConsentLaunched()
-        assertThat(vm.consent.value).isNull()
-
-        vm.onConsentResult(granted = true)
-
-        val trashed = vm.uiState.value as ReviewUiState.Trashed
-        assertThat(trashed.result.succeeded).isEqualTo(2)
-        assertThat(trashed.result.bytes).isEqualTo(300)
+        val plan = executor.lastPlan!!
+        assertThat(plan.ids).containsExactly(2L)
+        assertThat(plan.operation).isEqualTo(FileOperation.Archive(File(temp.root, "Archive/DBMS 2024.zip").path))
+        assertThat(vm.uiState.value).isInstanceOf(ReviewUiState.Done::class.java)
         assertThat(scheduler.scans).isEqualTo(1)
     }
 
     @Test
-    fun decliningInAndroidsDialogReturnsToReviewUnchanged() {
+    fun trashCanBeChosenInstead() {
         val vm = viewModel()
-        vm.confirm()
-
-        vm.onConsentResult(granted = false)
-
-        assertThat(vm.reviewing.busy).isFalse()
-        assertThat(vm.reviewing.failed).isFalse()
-        assertThat(vm.reviewing.ticked).containsExactly(1L, 2L)
-        assertThat(scheduler.scans).isEqualTo(0)
-    }
-
-    @Test
-    fun whenAndroidMovesNothingTheUserIsTold() {
-        executor.trashSucceeds = false
-        val vm = viewModel()
-        vm.confirm()
-
-        vm.onConsentResult(granted = true)
-
-        assertThat(vm.reviewing.failed).isTrue()
-    }
-
-    @Test
-    fun aRefusedPlanShowsWhy() {
-        val vm = viewModel(ActionPlan.pickedByHand(listOf(testFile(1, 100).copy(isTrashed = true))))
+        vm.setOperation(ReviewOperation.TRASH)
 
         vm.confirm()
 
-        assertThat(vm.reviewing.refusal).containsExactly(SafetyViolation.AlreadyTrashed(setOf(1L)))
-        assertThat(vm.consent.value).isNull()
+        assertThat(executor.lastPlan!!.operation).isEqualTo(FileOperation.Trash)
     }
 
     @Test
-    fun aHugeBatchAsksTwice() {
-        val vm = viewModel(ActionPlan.pickedByHand((1L..2_001L).map { testFile(it, 1) }))
-
-        vm.confirm()
-        assertThat(vm.reviewing.askSecondConfirmation).isTrue()
-        assertThat(vm.consent.value).isNull()
-
-        vm.confirmLargeBatch()
-        assertThat(vm.consent.value?.fileCount).isEqualTo(2_001)
-    }
-
-    @Test
-    fun undoRestoresTheWholeBatch() {
-        val vm = viewModel()
-        vm.confirm()
-        vm.onConsentResult(granted = true)
-
-        vm.undo()
-        assertThat(vm.consent.value).isNotNull()
-        vm.onConsentResult(granted = true)
-
-        assertThat((vm.uiState.value as ReviewUiState.Undone).result.succeeded).isEqualTo(2)
-        assertThat(scheduler.scans).isEqualTo(2)
-    }
-
-    @Test
-    fun decliningTheUndoKeepsTheTrashedResult() {
-        val vm = viewModel()
-        vm.confirm()
-        vm.onConsentResult(granted = true)
-        vm.undo()
-
-        vm.onConsentResult(granted = false)
-
-        assertThat((vm.uiState.value as ReviewUiState.Trashed).undoing).isFalse()
-    }
-
-    @Test
-    fun reasonsTravelWithTheFiles() {
-        assertThat(viewModel().reviewing.items.map { it.reason }.distinct()).containsExactly(ActionReason.PICKED_BY_HAND)
-    }
-
-    private class CountingScanScheduler : ScanScheduler by FakeScanScheduler() {
-        var scans = 0
-        override fun scanNow(forceFull: Boolean) {
-            scans++
+    fun aBigBatchAsksASecondTimeThenGoesAhead() {
+        executor.nextOutcome = { plan ->
+            if (executor.lastSecondConfirmation) ActionOutcome.Done(app.tidyfox.actions.FileBatchResult("b", plan.operation.type, 2, 0, 300))
+            else ActionOutcome.NeedsSecondConfirmation(600, 300)
         }
+        val vm = viewModel()
+
+        vm.confirm()
+        assertThat(vm.reviewing.secondConfirmation).isEqualTo(ReviewUiState.SecondConfirmation(600, 300))
+
+        vm.confirm(secondConfirmationGiven = true)
+        assertThat(vm.uiState.value).isInstanceOf(ReviewUiState.Done::class.java)
+    }
+
+    @Test
+    fun aRefusalIsShownAndNothingIsDone() {
+        executor.nextOutcome = { ActionOutcome.Refused(listOf(FileSafetyViolation.DestinationTaken(setOf("x")))) }
+        val vm = viewModel()
+
+        vm.confirm()
+
+        assertThat(vm.reviewing.refusal).containsExactly(FileSafetyViolation.DestinationTaken(setOf("x")))
+        assertThat(vm.reviewing.busy).isFalse()
+    }
+
+    @Test
+    fun undoAfterwardsReversesTheBatch() {
+        val vm = viewModel()
+        vm.confirm()
+
+        vm.undo()
+
+        assertThat(executor.undone).containsExactly("batch-1")
+        assertThat(vm.uiState.value).isInstanceOf(ReviewUiState.Undone::class.java)
+    }
+
+    @Test
+    fun nothingCanBeConfirmedWithEveryFileUnticked() {
+        val vm = viewModel()
+        vm.toggle(1)
+        vm.toggle(2)
+
+        vm.confirm()
+
+        assertThat(executor.lastPlan).isNull()
     }
 }

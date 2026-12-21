@@ -6,6 +6,7 @@ import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
 import app.tidyfox.core.model.JournalEntry
 import app.tidyfox.core.model.JournalState
+import app.tidyfox.core.model.JournalTarget
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,6 +28,7 @@ class RoomActionJournalTest {
     private fun entry(batch: String, mediaId: Long, state: JournalState = JournalState.PENDING) = JournalEntry(
         batchId = batch,
         type = ActionType.TRASH,
+        target = JournalTarget.MEDIA,
         mediaId = mediaId,
         uri = "content://media/external_primary/images/media/$mediaId",
         displayName = "IMG_$mediaId.jpg",
@@ -79,7 +81,7 @@ class RoomActionJournalTest {
         val saved = journal.insert(listOf(entry("a", 1), entry("b", 2)))
         journal.update(listOf(saved[1].copy(state = JournalState.APPLIED, appliedAt = created)))
 
-        assertThat(journal.inState(JournalState.PENDING).map { it.batchId }).containsExactly("a")
+        assertThat(journal.inState(JournalTarget.MEDIA, JournalState.PENDING).map { it.batchId }).containsExactly("a")
     }
 
     @Test
@@ -94,8 +96,62 @@ class RoomActionJournalTest {
             ),
         )
 
-        journal.observe(ActionType.TRASH, JournalState.APPLIED).test {
+        journal.observe(JournalTarget.MEDIA, ActionType.TRASH, JournalState.APPLIED).test {
             assertThat(awaitItem().map { it.mediaId }).containsExactly(2L, 3L, 1L).inOrder()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private fun fileEntry(batch: String, fileId: Long, type: ActionType = ActionType.ARCHIVE) = JournalEntry(
+        batchId = batch,
+        type = type,
+        target = JournalTarget.FILE,
+        fileId = fileId,
+        displayName = "notes_$fileId.pdf",
+        relativePath = "Documents/Sem 1",
+        beforePath = "/storage/emulated/0/Documents/Sem 1/notes_$fileId.pdf",
+        afterPath = "/storage/emulated/0/Tidyfox/.trash/$batch/$fileId/notes_$fileId.pdf",
+        archivePath = "/storage/emulated/0/Archive/Sem-1.zip",
+        archiveEntry = "notes_$fileId.pdf",
+        restoredPath = "/storage/emulated/0/Documents/Sem 1/notes_$fileId (1).pdf",
+        sha256 = "ab".repeat(32),
+        dateModified = Instant.parse("2024-11-02T10:15:30Z"),
+        sizeBytes = 2048,
+        reason = ActionReason.PICKED_BY_HAND,
+        state = JournalState.PENDING,
+        createdAt = created,
+    )
+
+    @Test
+    fun fileRowsKeepEveryPathHashAndDate() = runTest {
+        val saved = journal.insert(listOf(fileEntry("f", 9))).single()
+
+        assertThat(journal.batch("f")).containsExactly(saved)
+        assertThat(saved.mediaId).isNull()
+        assertThat(saved.uri).isNull()
+    }
+
+    @Test
+    fun mediaAndFileRowsNeverMix() = runTest {
+        journal.insert(listOf(entry("photos", 1), fileEntry("docs", 2, ActionType.TRASH)))
+
+        assertThat(journal.inState(JournalTarget.MEDIA, JournalState.PENDING).map { it.batchId }).containsExactly("photos")
+        assertThat(journal.inState(JournalTarget.FILE, JournalState.PENDING).map { it.batchId }).containsExactly("docs")
+    }
+
+    @Test
+    fun observeByStatesListsAppliedAndUndoneBatches() = runTest {
+        val saved = journal.insert(listOf(fileEntry("a", 1), fileEntry("b", 2), fileEntry("c", 3)))
+        journal.update(
+            listOf(
+                saved[0].copy(state = JournalState.APPLIED, appliedAt = created),
+                saved[1].copy(state = JournalState.UNDONE, appliedAt = created.plusSeconds(9), undoneAt = created.plusSeconds(10)),
+                saved[2].copy(state = JournalState.CANCELLED),
+            ),
+        )
+
+        journal.observe(JournalTarget.FILE, setOf(JournalState.APPLIED, JournalState.UNDONE)).test {
+            assertThat(awaitItem().map { it.batchId }).containsExactly("b", "a").inOrder()
             cancelAndIgnoreRemainingEvents()
         }
     }

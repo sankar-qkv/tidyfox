@@ -1,15 +1,18 @@
 package app.tidyfox.ui.trash
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.tidyfox.actions.TrashBatch
+import androidx.compose.ui.test.performScrollToNode
+import app.tidyfox.actions.FileBatch
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
 import app.tidyfox.core.model.JournalEntry
 import app.tidyfox.core.model.JournalState
-import app.tidyfox.ui.theme.TidyfoxTheme
+import app.tidyfox.core.model.JournalTarget
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
@@ -24,62 +27,44 @@ class TrashScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val trashedAt = Instant.parse("2026-12-21T09:00:00Z")
-    private val restored = mutableListOf<String>()
+    private val at = Instant.parse("2026-12-21T09:00:00Z")
 
-    private fun entry(id: Long, size: Long) = JournalEntry(
-        id = id,
-        batchId = "batch",
-        type = ActionType.TRASH,
-        mediaId = id,
-        uri = "content://media/external_primary/images/media/$id",
-        displayName = "IMG_$id.jpg",
-        relativePath = "DCIM/Camera/",
-        sizeBytes = size,
-        reason = ActionReason.PICKED_BY_HAND,
-        state = JournalState.APPLIED,
-        createdAt = trashedAt,
-        appliedAt = trashedAt,
+    private fun entry(id: Long, type: ActionType) = JournalEntry(
+        id = id, batchId = type.name, type = type, target = JournalTarget.FILE, fileId = id,
+        displayName = "notes$id.pdf", relativePath = "Documents", beforePath = "/s/Documents/notes$id.pdf",
+        afterPath = "/s/Tidyfox/.trash/x/$id/notes$id.pdf", archivePath = if (type == ActionType.ARCHIVE) "/s/Archive/DBMS-2024.zip" else null,
+        sizeBytes = 1000, reason = ActionReason.PICKED_BY_HAND, state = JournalState.APPLIED, createdAt = at, appliedAt = at,
     )
 
-    private fun show(state: TrashUiState, now: Instant = trashedAt) = compose.setContent {
-        TidyfoxTheme(dynamicColor = false) {
-            TrashScreen(state = state, now = now, onBack = {}, onRestore = { restored += it }, onMessageShown = {})
-        }
-    }
-
     @Test
-    fun anEmptyTrashSaysSo() {
-        show(TrashUiState(batches = emptyList()))
+    fun eachBatchShowsWhatHappensAndCanBeUndone() {
+        val undone = mutableListOf<String>()
+        val state = TrashUiState(
+            batches = listOf(
+                FileBatch("ARCHIVE", ActionType.ARCHIVE, at, listOf(entry(1, ActionType.ARCHIVE), entry(2, ActionType.ARCHIVE))),
+                FileBatch("TRASH", ActionType.TRASH, at, listOf(entry(3, ActionType.TRASH))),
+            ),
+            now = at.plusSeconds(60),
+            loading = false,
+        )
+        compose.setContent { TrashScreen(state, {}, { undone += it }, {}) }
 
-        compose.onNodeWithText("Trash is empty").assertIsDisplayed()
-    }
-
-    @Test
-    fun aBatchShowsItsSizeAndTimeLeft() {
-        val batch = TrashBatch("batch", trashedAt, listOf(entry(1, 1_000_000), entry(2, 1_000_000)))
-
-        show(TrashUiState(batches = listOf(batch)), now = trashedAt + Duration.ofDays(2))
-
-        compose.onNodeWithText("2 files", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Deleted for good in 28 days").assertIsDisplayed()
-    }
-
-    @Test
-    fun aBatchTrashedJustNowShowsTheFullThirtyDays() {
-        val batch = TrashBatch("batch", trashedAt, listOf(entry(1, 10)))
-
-        show(TrashUiState(batches = listOf(batch)), now = trashedAt + Duration.ofMinutes(5))
-
+        compose.onNodeWithText("DBMS-2024.zip").assertIsDisplayed()
+        compose.onNodeWithText("The zip stays. The originals are kept in the trash for 30 more days.").assertIsDisplayed()
+        compose.onNodeWithText("Unarchive").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Restore"))
         compose.onNodeWithText("Deleted for good in 30 days").assertIsDisplayed()
-    }
-
-    @Test
-    fun restoreActsOnTheWholeBatch() {
-        show(TrashUiState(batches = listOf(TrashBatch("batch", trashedAt, listOf(entry(1, 10))))))
-
         compose.onNodeWithText("Restore").performClick()
 
-        assertThat(restored).containsExactly("batch")
+        assertThat(undone).containsExactly("ARCHIVE", "TRASH").inOrder()
+    }
+
+    @Test
+    fun daysLeftRoundUp() {
+        val purge = at.plus(Duration.ofDays(30))
+        assertThat(daysLeft(purge, at)).isEqualTo(30)
+        assertThat(daysLeft(purge, at.plusSeconds(60))).isEqualTo(30)
+        assertThat(daysLeft(purge, purge.minusSeconds(3600))).isEqualTo(1)
+        assertThat(daysLeft(purge, purge.plusSeconds(10))).isEqualTo(0)
     }
 }

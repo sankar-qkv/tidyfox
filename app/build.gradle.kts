@@ -38,8 +38,9 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.db)
     implementation(projects.scanner)
+    // v1.1 photo module, kept compiling and tested but not wired into the v1.0 screens.
+    implementation(projects.photos)
     implementation(projects.analyzers)
-    implementation(projects.vision)
     implementation(projects.actions)
 
     implementation(libs.androidx.core.ktx)
