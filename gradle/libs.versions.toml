@@ -29,6 +29,8 @@ room = "2.8.5"
 
 # Third party
 coil = "3.7.0"
+# Latest release (Jan 2023). Apache 2.0. Text per page from PDFs.
+pdfboxAndroid = "2.0.27.0"
 hilt = "2.61"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
@@ -76,6 +78,9 @@ room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "
 room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+
+# Document text
+pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
 
 # Images
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }

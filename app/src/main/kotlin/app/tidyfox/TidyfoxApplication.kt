@@ -7,6 +7,8 @@ import androidx.work.Configuration
 import app.tidyfox.actions.FileActionExecutor
 import app.tidyfox.actions.work.TrashPurgeScheduler
 import app.tidyfox.core.common.ApplicationScope
+import app.tidyfox.extract.work.IndexScheduler
+import app.tidyfox.scanner.work.FileScanScheduler
 import app.tidyfox.ui.photos.common.MediaThumbnailFetcher
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -14,6 +16,8 @@ import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -30,6 +34,12 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
     lateinit var trashPurge: TrashPurgeScheduler
 
     @Inject
+    lateinit var scanScheduler: FileScanScheduler
+
+    @Inject
+    lateinit var indexScheduler: IndexScheduler
+
+    @Inject
     @ApplicationScope
     lateinit var appScope: CoroutineScope
 
@@ -37,6 +47,21 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
         super.onCreate()
         trashPurge.scheduleDaily()
         settleUnfinishedActions()
+        readTextAfterEachScan()
+    }
+
+    /**
+     * Every finished scan may have queued new or changed files, so the
+     * indexing job follows it. The last scan is also reported once at start,
+     * which resumes indexing left unfinished last time.
+     */
+    private fun readTextAfterEachScan() {
+        appScope.launch {
+            scanScheduler.lastScan
+                .filterNotNull()
+                .distinctUntilChangedBy { it.finishedAt }
+                .collect { indexScheduler.indexNow() }
+        }
     }
 
     /**

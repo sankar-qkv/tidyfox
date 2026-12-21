@@ -53,10 +53,11 @@ fun HomeRoute(
     onPickFolderClick: () -> Unit,
     onPickFilesClick: () -> Unit,
     onTrashClick: () -> Unit,
+    onTextIndexClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick)
+    HomeScreen(state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick, onTextIndexClick)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,12 +69,17 @@ fun HomeScreen(
     onPickFolderClick: () -> Unit,
     onPickFilesClick: () -> Unit,
     onTrashClick: () -> Unit,
+    /** Debug builds pass this to show the text-index screen; null hides it. */
+    onTextIndexClick: (() -> Unit)? = null,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    if (onTextIndexClick != null) {
+                        TextButton(onClick = onTextIndexClick) { Text(stringResource(R.string.text_index_open)) }
+                    }
                     IconButton(onClick = onTrashClick) {
                         Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.history_title))
                     }

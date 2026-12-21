@@ -15,6 +15,7 @@ import java.time.Instant
 internal class RoomFileIndex(private val db: TidyfoxDatabase) : FileIndex {
 
     private val dao = db.fileDao()
+    private val textDao = db.textDao()
 
     override suspend fun liveStamps(prefix: String): List<IndexedStamp> = dao.liveStamps(prefix).map {
         IndexedStamp(it.id, it.path, it.sizeBytes, Instant.ofEpochMilli(it.dateModified))
@@ -24,6 +25,11 @@ internal class RoomFileIndex(private val db: TidyfoxDatabase) : FileIndex {
         if (changes.isEmpty) return
         db.withTransaction {
             changes.removedIds.chunked(SQL_CHUNK).forEach { dao.delete(it) }
+            // A changed file's old text no longer describes it; it is read again from scratch.
+            changes.changed.map { it.id }.chunked(SQL_CHUNK).forEach { ids ->
+                textDao.deleteChunks(ids)
+                textDao.deleteDocs(ids)
+            }
             changes.changed.forEach { (id, stamp) ->
                 dao.markChanged(id, stamp.sizeBytes, stamp.dateModified.toEpochMilli(), Extractable.initialStatus(stamp.ext))
             }

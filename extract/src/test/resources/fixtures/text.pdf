@@ -1,0 +1,94 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Length 347 >>
+stream
+BT
+/F1 12 Tf
+14 TL
+72 760 Td
+(Tidyfox Institute of Technology) Tj T*
+() Tj T*
+(Database Management Systems) Tj T*
+(Unit 2: Normalization) Tj T*
+(First normal form removes repeating groups. Each table cell) Tj T*
+(holds a single value. Functional dependencies de-) Tj T*
+(scribe how attributes depend on keys.) Tj T*
+() Tj T*
+(Page 1 of 3) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>
+endobj
+6 0 obj
+<< /Length 255 >>
+stream
+BT
+/F1 12 Tf
+14 TL
+72 760 Td
+(Tidyfox Institute of Technology) Tj T*
+() Tj T*
+(Second normal form) Tj T*
+(A relation is in 2NF when it is in 1NF and every non-key) Tj T*
+(attribute depends on the whole candidate key.) Tj T*
+() Tj T*
+(Page 2 of 3) Tj T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 6 0 R >>
+endobj
+8 0 obj
+<< /Length 269 >>
+stream
+BT
+/F1 12 Tf
+14 TL
+72 760 Td
+(Tidyfox Institute of Technology) Tj T*
+() Tj T*
+(Third normal form) Tj T*
+(Transitive dependencies are removed, so non-key attributes) Tj T*
+(depend only on the key. BCNF is a stricter version of 3NF.) Tj T*
+() Tj T*
+(Page 3 of 3) Tj T*
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 8 0 R >>
+endobj
+10 0 obj
+<< /Title (Database Normalization Notes) /Producer (Tidyfox fixtures) >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000133 00000 n 
+0000000230 00000 n 
+0000000628 00000 n 
+0000000754 00000 n 
+0000001060 00000 n 
+0000001186 00000 n 
+0000001506 00000 n 
+0000001632 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R /Info 10 0 R >>
+startxref
+1721
+%%EOF

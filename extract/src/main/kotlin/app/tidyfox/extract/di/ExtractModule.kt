@@ -1,0 +1,63 @@
+package app.tidyfox.extract.di
+
+import android.content.Context
+import android.net.Uri
+import app.tidyfox.core.common.IoDispatcher
+import app.tidyfox.core.db.TextIndex
+import app.tidyfox.core.model.file.FileItem
+import app.tidyfox.extract.DocumentIndexer
+import app.tidyfox.extract.DocumentSource
+import app.tidyfox.extract.OfficeXmlExtractor
+import app.tidyfox.extract.PdfTextExtractor
+import app.tidyfox.extract.PlainTextExtractor
+import app.tidyfox.extract.work.IndexScheduler
+import app.tidyfox.extract.work.WorkManagerIndexScheduler
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
+import java.io.File
+import java.io.FileNotFoundException
+import java.time.Clock
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object ExtractModule {
+
+    @Provides
+    @Singleton
+    fun provideDocumentIndexer(
+        @ApplicationContext context: Context,
+        textIndex: TextIndex,
+        clock: Clock,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): DocumentIndexer = DocumentIndexer(
+        textIndex = textIndex,
+        extractors = listOf(
+            PdfTextExtractor(initialize = { PDFBoxResourceLoader.init(context) }),
+            OfficeXmlExtractor(),
+            PlainTextExtractor(),
+        ),
+        sourceOf = { file -> sourceOf(context, file) },
+        clock = clock,
+        ioDispatcher = ioDispatcher,
+    )
+
+    @Provides
+    fun provideIndexScheduler(@ApplicationContext context: Context): IndexScheduler = WorkManagerIndexScheduler(context)
+
+    /** A real path is read as a file; a picked-folder document through the resolver, read-only. */
+    private fun sourceOf(context: Context, file: FileItem): DocumentSource =
+        if (file.isPickedFolderFile) {
+            val uri = Uri.parse(file.path)
+            DocumentSource(file = null) {
+                context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(file.path)
+            }
+        } else {
+            DocumentSource.of(File(file.path))
+        }
+}
