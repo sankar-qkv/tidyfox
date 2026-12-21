@@ -29,12 +29,14 @@ import app.tidyfox.core.db.photo.ScanStateEntity
  * the undo journal.
  *
  * Versions:
- * 1. media, scan_state (Phase 1)
- * 2. action_journal (Phase 2)
- * 3. Document-first pivot: file, doc, chunk, chunk_fts, chunk_vec, doc_vec,
+ * 1. media, scan_state.
+ * 2. action_journal.
+ * 3. Documents: file, doc, chunk, chunk_fts, chunk_vec, doc_vec,
  *    file_group, group_member; action_journal gains file rows (target,
  *    file_id, paths, sha256) and archive. media and scan_state stay for the
  *    v1.1 photo module.
+ * 4. doc gains title_source and title_candidates, for preview cards.
+ * 5. file gains read_attempts, so a read cut short by the system is retried.
  */
 @Database(
     entities = [
@@ -50,11 +52,13 @@ import app.tidyfox.core.db.photo.ScanStateEntity
         FileGroupEntity::class,
         GroupMemberEntity::class,
     ],
-    version = 3,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 internal abstract class TidyfoxDatabase : RoomDatabase() {

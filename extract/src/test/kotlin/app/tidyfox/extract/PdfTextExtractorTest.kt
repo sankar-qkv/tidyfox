@@ -1,5 +1,7 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.model.text.TitleCandidate
+import app.tidyfox.core.model.text.TitleSource
 import com.google.common.truth.Truth.assertThat
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import org.junit.Assert.assertThrows
@@ -22,7 +24,8 @@ class PdfTextExtractorTest {
         assertThat(result.pages[1]).contains("Second normal form")
         assertThat(result.pages[2]).contains("BCNF is a stricter version of 3NF")
         assertThat(result.needsOcrPages).isEmpty()
-        assertThat(result.titleCandidate).isEqualTo("Database Normalization Notes")
+        // Every line is the same size, so only the title property is a candidate.
+        assertThat(result.titleCandidates).containsExactly(TitleCandidate("Database Normalization Notes", TitleSource.METADATA))
     }
 
     @Test
@@ -31,7 +34,7 @@ class PdfTextExtractorTest {
 
         assertThat(result.pageCount).isEqualTo(2)
         assertThat(result.needsOcrPages).containsExactly(1, 2).inOrder()
-        assertThat(result.titleCandidate).isNull()
+        assertThat(result.titleCandidates).isEmpty()
     }
 
     @Test
@@ -41,7 +44,15 @@ class PdfTextExtractorTest {
         assertThat(result.needsOcrPages).containsExactly(2)
         assertThat(result.pages[0]).contains("Functional dependencies")
         // "Microsoft Word - notes.docx" says nothing about the document.
-        assertThat(result.titleCandidate).isNull()
+        assertThat(result.titleCandidates).isEmpty()
+    }
+
+    @Test
+    fun theLargestTextOnPageOneIsATitleEvenWhenItWraps() {
+        val result = extractor.extract(Fixtures.source("heading.pdf"))
+
+        assertThat(result.titleCandidates)
+            .containsExactly(TitleCandidate("Operating Systems Process Scheduling", TitleSource.LARGEST_TEXT))
     }
 
     @Test

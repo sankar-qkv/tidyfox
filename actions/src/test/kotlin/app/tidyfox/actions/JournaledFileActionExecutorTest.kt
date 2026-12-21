@@ -114,7 +114,7 @@ class JournaledFileActionExecutorTest {
         assertThat(files.map { index[it.id].isTrashed }).containsExactly(false, false)
     }
 
-    // Phase 2 check: archive then undo leaves every file byte-identical at its original path.
+    // The core promise: archive then undo leaves every file byte-identical at its original path.
     @Test
     fun archiveThenUndoLeavesEveryFileByteIdenticalAtItsOriginalPath() = runTest {
         val files = listOf(file("Sem1/DBMS/unit1.pdf", 10_000), file("Sem1/DBMS/unit2.pdf"), file("Sem1/OS/unit1.pdf", 1))

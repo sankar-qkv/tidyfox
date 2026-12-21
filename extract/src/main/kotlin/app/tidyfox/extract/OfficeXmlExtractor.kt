@@ -1,6 +1,8 @@
 package app.tidyfox.extract
 
 import android.util.Xml
+import app.tidyfox.core.model.text.TitleCandidate
+import app.tidyfox.core.model.text.TitleSource
 import org.xmlpull.v1.XmlPullParser
 import java.util.zip.ZipInputStream
 
@@ -11,9 +13,11 @@ import java.util.zip.ZipInputStream
  *
  * - PPTX: one page per slide, in the order the presentation lists them (not
  *   the file numbering, which goes stale when slides are moved), followed by
- *   that slide's speaker notes. The first slide's title is the title.
+ *   that slide's speaker notes. Title candidates: the document properties'
+ *   title, then the first slide's title.
  * - DOCX: paragraphs in order, a new page at each page break Word recorded.
- *   The title comes from the document properties, else a "Title" paragraph.
+ *   Title candidates: the document properties' title, then the first
+ *   paragraph in the "Title" style.
  *
  * Only the XML parts are unpacked, each capped at [MAX_PART_BYTES], so a zip
  * bomb or a deck full of video cannot exhaust memory.
@@ -70,7 +74,7 @@ internal class OfficeXmlExtractor : Extractor {
             val notes = notesFor(slidePath, parts)?.let { readShapes(it).bodyText }
             listOfNotNull(slide.allText.ifBlank { null }, notes?.ifBlank { null }).joinToString("\n\n")
         }
-        return Extracted(pages = pages, titleCandidate = TitleFilter.accept(title) ?: TitleFilter.accept(coreTitle(parts)))
+        return Extracted(pages = pages, titleCandidates = candidates(coreTitle(parts) to TitleSource.METADATA, title to TitleSource.FIRST_SLIDE))
     }
 
     /** Slide part paths in presentation order; falls back to file numbering if the list is missing. */
@@ -192,7 +196,7 @@ internal class OfficeXmlExtractor : Extractor {
         newPage()
         // A trailing break leaves an empty last page; it is not a page a reader would count.
         while (pages.size > 1 && pages.last().isBlank()) pages.removeAt(pages.lastIndex)
-        return Extracted(pages = pages, titleCandidate = TitleFilter.accept(coreTitle(parts)) ?: TitleFilter.accept(styledTitle))
+        return Extracted(pages = pages, titleCandidates = candidates(coreTitle(parts) to TitleSource.METADATA, styledTitle to TitleSource.HEADING))
     }
 
     private class Paragraph(val text: StringBuilder = StringBuilder(), var style: String? = null)

@@ -1,4 +1,4 @@
-// v1.1 photo module (Phase 10). Reads MediaStore photos and videos into the media
+// v1.1 photo module. Reads MediaStore photos and videos into the media
 // table, with incremental sync. Read-only: it never changes a file. Kept out of
 // the v1.0 document path; nothing in v1.0 schedules its scans.
 plugins {

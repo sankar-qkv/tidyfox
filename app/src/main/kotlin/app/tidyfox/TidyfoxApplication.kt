@@ -7,9 +7,11 @@ import androidx.work.Configuration
 import app.tidyfox.actions.FileActionExecutor
 import app.tidyfox.actions.work.TrashPurgeScheduler
 import app.tidyfox.core.common.ApplicationScope
+import app.tidyfox.extract.DocumentThumbnails
 import app.tidyfox.extract.work.IndexScheduler
 import app.tidyfox.scanner.work.FileScanScheduler
 import app.tidyfox.ui.photos.common.MediaThumbnailFetcher
+import app.tidyfox.ui.preview.DocThumbnailFetcher
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -38,6 +40,9 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
 
     @Inject
     lateinit var indexScheduler: IndexScheduler
+
+    @Inject
+    lateinit var thumbnails: DocumentThumbnails
 
     @Inject
     @ApplicationScope
@@ -88,10 +93,17 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
             .setWorkerFactory(workerFactory)
             .build()
 
-    /** Thumbnails (v1.1 photo module) come from Android's thumbnail cache; Coil has no network module at all. */
+    /**
+     * Document first pages, drawn by Tidyfox itself; photo thumbnails (v1.1)
+     * from Android's thumbnail cache. Coil has no network module at all.
+     */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(MediaThumbnailFetcher.Factory()) }
+            .components {
+                add(DocThumbnailFetcher.Factory(thumbnails))
+                add(DocThumbnailFetcher.Key())
+                add(MediaThumbnailFetcher.Factory())
+            }
             .build()
 
     private companion object {

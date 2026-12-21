@@ -1,5 +1,7 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.model.text.TitleCandidate
+import app.tidyfox.core.model.text.TitleSource
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -22,7 +24,7 @@ class OfficeXmlExtractorTest {
         assertThat(result.pages[0]).isEqualTo("Computer Networks\n\nUnit 3: The transport layer")
         assertThat(result.pages[1]).startsWith("TCP congestion control\n\nSlow start doubles the window each round trip\nCongestion avoidance")
         assertThat(result.pages[1]).endsWith("Mention the sawtooth graph in the exam")
-        assertThat(result.titleCandidate).isEqualTo("Computer Networks")
+        assertThat(result.titleCandidates).contains(TitleCandidate("Computer Networks", TitleSource.FIRST_SLIDE))
     }
 
     @Test
@@ -55,7 +57,9 @@ class OfficeXmlExtractorTest {
 
     @Test
     fun theTitleParagraphWinsOverAJunkDocumentTitle() {
-        assertThat(extractor.extract(Fixtures.source("lab.docx")).titleCandidate).isEqualTo("Software Engineering Lab Record")
+        // The core title "Document1" is junk; the Title-styled paragraph is left.
+        assertThat(extractor.extract(Fixtures.source("lab.docx")).titleCandidates)
+            .containsExactly(TitleCandidate("Software Engineering Lab Record", TitleSource.HEADING))
     }
 
     @Test

@@ -169,4 +169,37 @@
     <string name="text_detail_empty">No text was found in this file.</string>
     <!-- page, chunk number, tokens -->
     <string name="text_detail_chunk">Page %1$d · chunk %2$d · ~%3$d tokens</string>
+
+    <!-- Preview cards -->
+    <!-- type, page count, month and year -->
+    <string name="doc_facts">%1$s · %2$s · modified %3$s</string>
+    <string name="title_source_metadata">title property</string>
+    <string name="title_source_largest_text">largest text</string>
+    <string name="title_source_first_slide">first slide</string>
+    <string name="title_source_heading">heading</string>
+    <string name="title_source_file_name">file name</string>
+    <string name="home_documents_title">Your documents</string>
+    <string name="home_documents_body">Every PDF, slide deck and note Tidyfox has read, with its first page, a title and its key phrases.</string>
+    <string name="home_documents_button">Browse documents</string>
+    <string name="documents_title">Documents</string>
+    <string name="documents_empty">No documents have been read yet.</string>
+    <string name="documents_empty_reading">Tidyfox is reading your documents. Each one appears here once it is read.</string>
+    <string name="file_open">Open</string>
+    <string name="file_show_folder">Show in folder</string>
+    <!-- folder, size -->
+    <string name="file_where">%1$s · %2$s</string>
+    <string name="file_title_from">Title from the %1$s</string>
+    <string name="file_cannot_open">No app on this phone can open this file.</string>
+    <string name="file_cannot_show_folder">The Files app could not show this folder.</string>
+    <string name="file_gone">This file is no longer here.</string>
+    <string name="title_check_title">Title check</string>
+    <string name="title_check_intro">Is this the title you would give the file? Tap a file to see it larger.</string>
+    <!-- judged, sample size, right, percent right -->
+    <string name="title_check_score">Judged %1$d of %2$d · right %3$d (%4$d%%)</string>
+    <string name="title_check_wrong_by_source">Wrong, by where the title came from: %1$s</string>
+    <string name="title_check_reset">Draw a new sample</string>
+    <!-- title source, file name -->
+    <string name="title_check_row">From the %1$s · %2$s</string>
+    <string name="title_check_right">Right</string>
+    <string name="title_check_wrong">Wrong</string>
 </resources>

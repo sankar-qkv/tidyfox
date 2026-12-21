@@ -51,6 +51,20 @@
         </activity>
 
         <!--
+            "Open" hands one file at a time to the user's viewer app with a
+            temporary read-only grant; nothing is exported otherwise.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!--
             WorkManager is initialised by TidyfoxApplication (so Hilt can
             inject workers), not by its default startup provider.
         -->

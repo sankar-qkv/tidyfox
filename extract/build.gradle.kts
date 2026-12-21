@@ -16,6 +16,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.common)
     implementation(projects.core.db)
+    implementation(projects.analyzers)
     implementation(libs.androidx.core.ktx)
     implementation(libs.pdfbox.android)
 

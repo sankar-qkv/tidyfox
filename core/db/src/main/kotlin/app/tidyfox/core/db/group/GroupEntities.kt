@@ -8,7 +8,7 @@ import androidx.room.PrimaryKey
 import app.tidyfox.core.db.file.FileEntity
 
 /**
- * One group or home card (Phase 7): a subject, a near-duplicate set or an
+ * One group or home card: a subject, a near-duplicate set or an
  * old-and-forgotten group. [kind] and [status] are stored as text.
  */
 @Entity(tableName = "file_group")

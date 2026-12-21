@@ -88,4 +88,12 @@
         <item quantity="one">and %,d more file</item>
         <item quantity="other">and %,d more files</item>
     </plurals>
+    <plurals name="page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%,d pages</item>
+    </plurals>
+    <plurals name="slide_count">
+        <item quantity="one">%d slide</item>
+        <item quantity="other">%,d slides</item>
+    </plurals>
 </resources>

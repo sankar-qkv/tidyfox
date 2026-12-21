@@ -38,6 +38,8 @@ internal data class FileEntity(
     @ColumnInfo(name = "is_favorite") val isFavorite: Boolean,
     @ColumnInfo(name = "is_archived") val isArchived: Boolean,
     @ColumnInfo(name = "is_trashed") val isTrashed: Boolean,
+    /** Reads started and not finished; see [app.tidyfox.core.db.TextIndex]. */
+    @ColumnInfo(name = "read_attempts", defaultValue = "0") val readAttempts: Int = 0,
 )
 
 /** The columns a scan compares: enough to tell new, changed and gone files apart. */

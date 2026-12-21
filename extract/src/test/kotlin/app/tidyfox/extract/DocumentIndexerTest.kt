@@ -1,5 +1,7 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.db.DocLabel
+import app.tidyfox.core.db.LabelInput
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.file.IndexStatus
@@ -8,6 +10,7 @@ import app.tidyfox.core.model.text.DocText
 import app.tidyfox.core.model.text.IndexProgress
 import app.tidyfox.core.model.text.IndexedDoc
 import app.tidyfox.core.model.text.TextChunk
+import app.tidyfox.core.model.text.TitleSource
 import com.google.common.truth.Truth.assertThat
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import kotlinx.coroutines.CompletableDeferred
@@ -87,6 +90,35 @@ class DocumentIndexerTest {
             assertThat(extractedAt).isEqualTo(clock.instant())
         }
         assertThat(index.docs.getValue(pptx.id).title).isEqualTo("Computer Networks")
+        assertThat(index.docs.getValue(pptx.id).titleSource).isEqualTo(TitleSource.FIRST_SLIDE)
+    }
+
+    @Test
+    fun withNoTitleInTheFileTheCardUsesTheCleanedFileName() = runTest {
+        val scan = pending("scanned.pdf", name = "OS_unit_4 (2).pdf")
+
+        indexer().indexPending()
+
+        with(index.docs.getValue(scan.id)) {
+            assertThat(title).isEqualTo("OS unit 4")
+            assertThat(titleSource).isEqualTo(TitleSource.FILE_NAME)
+        }
+    }
+
+    @Test
+    fun filesReadByAnOlderExtractorAreReadAgain() = runTest {
+        val file = pending("notes.md")
+        index.files[file.id] = file.copy(indexStatus = IndexStatus.TEXT)
+        index.docs[file.id] = DocText(
+            pageCount = 1, ocrPages = emptyList(), title = "old", charCount = 3,
+            extractorVersion = DocumentIndexer.EXTRACTOR_VERSION - 1, extractedAt = Instant.EPOCH, extractMillis = 1,
+        )
+
+        val result = indexer().indexPending()
+
+        assertThat(result.read).isEqualTo(1)
+        assertThat(index.docs.getValue(file.id).extractorVersion).isEqualTo(DocumentIndexer.EXTRACTOR_VERSION)
+        assertThat(index.docs.getValue(file.id).title).isEqualTo("DBMS revision")
     }
 
     @Test
@@ -115,6 +147,20 @@ class DocumentIndexerTest {
         assertThat(index.status(broken)).isEqualTo(IndexStatus.FAILED)
         assertThat(index.status(good)).isEqualTo(IndexStatus.TEXT)
         assertThat(index.docs).doesNotContainKey(broken.id)
+
+        // A broken file is not tried again on the next run.
+        indexer().indexPending()
+        assertThat(index.status(broken)).isEqualTo(IndexStatus.FAILED)
+    }
+
+    @Test
+    fun aReadCutShortByTheSystemIsReadAgainOnTheNextRun() = runTest {
+        val notes = pending("notes.md")
+        index.claim(notes) // the app was killed right after this
+
+        indexer().indexPending()
+
+        assertThat(index.status(notes)).isEqualTo(IndexStatus.TEXT)
     }
 
     @Test
@@ -182,7 +228,7 @@ class DocumentIndexerTest {
 }
 
 /** The TextIndex contract in memory: claim marks FAILED, save checks the claim. */
-private class InMemoryTextIndex : TextIndex {
+internal class InMemoryTextIndex : TextIndex {
     // Concurrent: the cancellation test releases from another thread.
     val files = java.util.concurrent.ConcurrentHashMap<Long, FileItem>()
     val docs = HashMap<Long, DocText>()
@@ -196,10 +242,24 @@ private class InMemoryTextIndex : TextIndex {
         .sortedByDescending { it.dateModified }
         .take(limit)
 
+    /** Reads started and not finished, by file id. */
+    val attempts = mutableMapOf<Long, Int>()
+
     override suspend fun claim(file: FileItem): Boolean {
         if (files[file.id]?.indexStatus != IndexStatus.PENDING) return false
         files[file.id] = file.copy(indexStatus = IndexStatus.FAILED)
+        attempts[file.id] = (attempts[file.id] ?: 0) + 1
         return true
+    }
+
+    override suspend fun giveUp(file: FileItem) {
+        attempts[file.id] = TextIndex.MAX_READ_ATTEMPTS
+    }
+
+    override suspend fun requeueInterrupted(): Int {
+        val cut = files.values.filter { it.indexStatus == IndexStatus.FAILED && (attempts[it.id] ?: 0) < TextIndex.MAX_READ_ATTEMPTS }
+        cut.forEach { files[it.id] = it.copy(indexStatus = IndexStatus.PENDING) }
+        return cut.size
     }
 
     override suspend fun release(file: FileItem) {
@@ -213,6 +273,7 @@ private class InMemoryTextIndex : TextIndex {
             return false
         }
         files[file.id] = file.copy(indexStatus = status)
+        attempts.remove(file.id)
         docs[file.id] = doc
         this.chunks[file.id] = chunks
         return true
@@ -220,6 +281,27 @@ private class InMemoryTextIndex : TextIndex {
 
     override fun observeProgress(): Flow<IndexProgress> = flowOf(IndexProgress(emptyMap()))
     override fun observeIndexed(limit: Int): Flow<List<IndexedDoc>> = flowOf(emptyList())
+    override fun observeDocuments(limit: Int): Flow<List<IndexedDoc>> = flowOf(emptyList())
+    override fun observeFile(fileId: Long): Flow<IndexedDoc?> = flowOf(null)
     override suspend fun doc(fileId: Long) = docs[fileId]
     override suspend fun chunks(fileId: Long) = chunks[fileId].orEmpty()
+
+    override suspend fun requeueOutdated(version: Int): Int {
+        val outdated = docs.filterValues { it.extractorVersion < version }.keys
+            .filter { files[it]?.indexStatus in setOf(IndexStatus.TEXT, IndexStatus.NEEDS_OCR, IndexStatus.DONE) }
+        outdated.forEach { id -> files[id] = files.getValue(id).copy(indexStatus = IndexStatus.PENDING) }
+        return outdated.size
+    }
+
+    val labels = HashMap<Long, DocLabel>()
+
+    override suspend fun needsLabels() = docs.keys.any { it !in labels }
+
+    override suspend fun labelInputs() = docs.entries.sortedBy { it.key }.map { (id, doc) ->
+        LabelInput(id, files.getValue(id).name, doc.pageCount, doc.charCount, doc.titleCandidates)
+    }
+
+    override suspend fun saveLabels(labels: List<DocLabel>) {
+        labels.forEach { this.labels[it.fileId] = it }
+    }
 }

@@ -46,7 +46,7 @@ class TextIndexViewModel @Inject constructor(
     ) { progress, docs, indexing -> TextIndexUiState(progress, docs, indexing, loading = false) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TextIndexUiState())
 
-    fun indexNow() = scheduler.indexNow()
+    fun indexNow() = scheduler.readNow()
 
     private companion object {
         const val LIST_LIMIT = 300

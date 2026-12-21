@@ -1,5 +1,6 @@
 package app.tidyfox.extract
 
+import app.tidyfox.analyzers.preview.TitlePicker
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.file.IndexStatus
@@ -33,8 +34,13 @@ class DocumentIndexer internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    /** Reads pending files until none are left or [shouldStop] says so. */
+    /**
+     * Reads pending files until none are left or [shouldStop] says so. Files
+     * read by an older [EXTRACTOR_VERSION] join the queue first.
+     */
     suspend fun indexPending(shouldStop: () -> Boolean = { false }): IndexRunResult {
+        textIndex.requeueOutdated(EXTRACTOR_VERSION)
+        textIndex.requeueInterrupted()
         var read = 0
         var needOcr = 0
         var failed = 0
@@ -62,6 +68,7 @@ class DocumentIndexer internal constructor(
         if (!textIndex.claim(file)) return Outcome.CHANGED
         if (extractor == null) {
             // Only extractable types are ever pending; a stale row stays FAILED rather than looping.
+            textIndex.giveUp(file)
             return Outcome.FAILED
         }
         val started = TimeSource.Monotonic.markNow()
@@ -72,15 +79,20 @@ class DocumentIndexer internal constructor(
             throw e
         } catch (_: Exception) {
             // Broken, encrypted, too large or unreadable: it stays FAILED, and the debug screen shows it.
+            textIndex.giveUp(file)
             return Outcome.FAILED
         }
         currentCoroutineContext().ensureActive()
         val pages = TextCleaner.clean(extracted.pages)
         val chunks = Chunker.chunk(pages)
+        // A first title for the card; the labelling job may replace it once it sees the whole library.
+        val title = TitlePicker.pick(extracted.titleCandidates, file.name)
         val doc = DocText(
             pageCount = extracted.pageCount,
             ocrPages = extracted.needsOcrPages.distinct().sorted(),
-            title = extracted.titleCandidate,
+            title = title.text,
+            titleSource = title.source,
+            titleCandidates = extracted.titleCandidates,
             charCount = pages.sumOf { it.length },
             extractorVersion = EXTRACTOR_VERSION,
             extractedAt = clock.instant(),
@@ -96,8 +108,13 @@ class DocumentIndexer internal constructor(
     }
 
     companion object {
-        /** Bump when extraction or cleaning changes in a way worth reading every file again. */
-        const val EXTRACTOR_VERSION = 1
+        /**
+         * Bump when extraction or cleaning changes in a way worth reading every
+         * file again.
+         * 1. First version.
+         * 2. Title candidates (largest text on a PDF's first page), symbol-font bullets.
+         */
+        const val EXTRACTOR_VERSION = 2
         private const val BATCH = 20
     }
 }

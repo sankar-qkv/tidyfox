@@ -1,5 +1,6 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.model.text.TitleSource
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
@@ -20,7 +21,7 @@ internal class PlainTextExtractor : Extractor {
         val text = decode(bytes)
         val pages = text.split('\u000C')
         val heading = if (source.file?.extension?.lowercase() in setOf("md", "markdown")) markdownTitle(text) else null
-        return Extracted(pages = pages, titleCandidate = TitleFilter.accept(heading))
+        return Extracted(pages = pages, titleCandidates = candidates(heading to TitleSource.HEADING))
     }
 
     private fun markdownTitle(text: String): String? = text.lineSequence()

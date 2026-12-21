@@ -7,6 +7,8 @@ import app.tidyfox.core.model.file.IndexStatus
 import app.tidyfox.core.model.file.extensionOf
 import app.tidyfox.core.model.text.DocText
 import app.tidyfox.core.model.text.TextChunk
+import app.tidyfox.core.model.text.TitleCandidate
+import app.tidyfox.core.model.text.TitleSource
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -31,7 +33,12 @@ class RoomTextIndexTest {
     }
 
     private val doc = DocText(
-        pageCount = 2, ocrPages = listOf(2), title = "DBMS notes", charCount = 42, extractorVersion = 1,
+        pageCount = 2, ocrPages = listOf(2), title = "DBMS notes", titleSource = TitleSource.METADATA,
+        titleCandidates = listOf(
+            TitleCandidate("DBMS notes", TitleSource.METADATA),
+            TitleCandidate("Unit 2: Normal forms", TitleSource.LARGEST_TEXT),
+        ),
+        charCount = 42, extractorVersion = 1,
         extractedAt = Instant.parse("2026-12-21T10:00:00Z"), extractMillis = 120,
     )
     private val chunks = listOf(TextChunk(1, 0, "normal forms and functional dependencies", 5))
@@ -75,6 +82,53 @@ class RoomTextIndexTest {
 
         assertThat(file("/s/a.pdf").indexStatus).isEqualTo(IndexStatus.FAILED)
         assertThat(text.nextPending(10)).isEmpty()
+    }
+
+    @Test
+    fun aReadCutShortIsRetriedButAFileThatKeepsKillingTheAppIsNot() = runTest {
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/a.pdf"))))
+        val a = file("/s/a.pdf")
+
+        repeat(TextIndex.MAX_READ_ATTEMPTS - 1) {
+            assertThat(text.claim(file("/s/a.pdf"))).isTrue()
+            // The app dies here; the next run finds the file FAILED with tries left.
+            assertThat(text.requeueInterrupted()).isEqualTo(1)
+        }
+        assertThat(text.claim(file("/s/a.pdf"))).isTrue()
+
+        assertThat(text.requeueInterrupted()).isEqualTo(0)
+        assertThat(file("/s/a.pdf").indexStatus).isEqualTo(IndexStatus.FAILED)
+        assertThat(a.id).isEqualTo(file("/s/a.pdf").id)
+    }
+
+    @Test
+    fun aFileTheReaderRejectedIsNotRetried() = runTest {
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/a.pdf"))))
+        val a = file("/s/a.pdf")
+        text.claim(a)
+
+        text.giveUp(a)
+
+        assertThat(text.requeueInterrupted()).isEqualTo(0)
+    }
+
+    @Test
+    fun aSavedFileStartsItsCountAgain() = runTest {
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/a.pdf"))))
+        repeat(TextIndex.MAX_READ_ATTEMPTS - 1) {
+            text.claim(file("/s/a.pdf"))
+            text.requeueInterrupted()
+        }
+        val a = file("/s/a.pdf")
+        text.claim(a)
+        text.save(a, doc, chunks, IndexStatus.TEXT)
+
+        // A later change sends it back; it gets every try again.
+        files.applyScan(ScanChanges(changed = listOf(ScanChanges.Changed(a.id, stamp("/s/a.pdf", size = 200)))))
+        repeat(TextIndex.MAX_READ_ATTEMPTS - 1) {
+            text.claim(file("/s/a.pdf"))
+            assertThat(text.requeueInterrupted()).isEqualTo(1)
+        }
     }
 
     @Test
@@ -144,5 +198,85 @@ class RoomTextIndexTest {
         text.save(a, doc, listOf(TextChunk(1, 0, "new", 1)), IndexStatus.TEXT)
 
         assertThat(text.chunks(a.id).map { it.text }).containsExactly("new")
+    }
+
+    private suspend fun saved(path: String, at: Instant = Instant.parse("2024-11-02T10:15:30Z")): FileItem {
+        files.applyScan(ScanChanges(added = listOf(stamp(path, at = at))))
+        val f = file(path)
+        text.claim(f)
+        text.save(f, doc, chunks, IndexStatus.TEXT)
+        return file(path)
+    }
+
+    @Test
+    fun titleCandidatesSurviveTheRoundTripWithTabsFlattened() = runTest {
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/a.pdf"))))
+        val a = file("/s/a.pdf")
+        text.claim(a)
+        val messy = doc.titleCandidates.map { it.copy(text = it.text.replace(": ", ":\t\n")) }
+        text.save(a, doc.copy(titleCandidates = messy), chunks, IndexStatus.TEXT)
+
+        assertThat(text.doc(a.id)!!.titleCandidates).containsExactly(
+            TitleCandidate("DBMS notes", TitleSource.METADATA),
+            TitleCandidate("Unit 2: Normal forms", TitleSource.LARGEST_TEXT),
+        ).inOrder()
+    }
+
+    @Test
+    fun labelsAreSavedAndANewlyReadFileNeedsThemAgain() = runTest {
+        val a = saved("/s/a.pdf")
+        assertThat(text.needsLabels()).isTrue()
+
+        text.saveLabels(listOf(DocLabel(a.id, "Normal forms", TitleSource.LARGEST_TEXT, listOf("functional dependency", "BCNF"))))
+
+        assertThat(text.needsLabels()).isFalse()
+        with(text.doc(a.id)!!) {
+            assertThat(title).isEqualTo("Normal forms")
+            assertThat(titleSource).isEqualTo(TitleSource.LARGEST_TEXT)
+            assertThat(keyPhrases).containsExactly("functional dependency", "BCNF").inOrder()
+        }
+        assertThat(text.labelInputs().single()).isEqualTo(LabelInput(a.id, "a.pdf", 2, 42, doc.titleCandidates))
+
+        db.openHelper.writableDatabase.execSQL("UPDATE file SET index_status = 'PENDING' WHERE id = ${a.id}")
+        text.claim(a)
+        text.save(a, doc, chunks, IndexStatus.TEXT)
+
+        assertThat(text.needsLabels()).isTrue()
+    }
+
+    @Test
+    fun anEmptyPhraseListStillCountsAsLabelled() = runTest {
+        val a = saved("/s/a.pdf")
+
+        text.saveLabels(listOf(DocLabel(a.id, "a", TitleSource.FILE_NAME, emptyList())))
+
+        assertThat(text.needsLabels()).isFalse()
+        assertThat(text.doc(a.id)!!.keyPhrases).isEmpty()
+    }
+
+    @Test
+    fun filesReadByAnOlderExtractorGoBackToTheQueue() = runTest {
+        val a = saved("/s/a.pdf")
+
+        assertThat(text.requeueOutdated(version = 1)).isEqualTo(0)
+        assertThat(text.requeueOutdated(version = 2)).isEqualTo(1)
+
+        assertThat(file("/s/a.pdf").indexStatus).isEqualTo(IndexStatus.PENDING)
+        // The old text stays on the card until the new one replaces it.
+        assertThat(text.doc(a.id)).isNotNull()
+    }
+
+    @Test
+    fun documentsAreFilesWithTextNewestFirst() = runTest {
+        val old = saved("/s/old.pdf", at = Instant.parse("2023-01-01T00:00:00Z"))
+        val new = saved("/s/new.pdf", at = Instant.parse("2026-01-01T00:00:00Z"))
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/waiting.pdf"))))
+
+        val documents = text.observeDocuments(10).first()
+
+        assertThat(documents.map { it.file.id }).containsExactly(new.id, old.id).inOrder()
+        assertThat(text.observeFile(old.id).first()!!.doc!!.title).isEqualTo("DBMS notes")
+        assertThat(text.observeFile(file("/s/waiting.pdf").id).first()!!.doc).isNull()
+        assertThat(text.observeFile(9_999).first()).isNull()
     }
 }

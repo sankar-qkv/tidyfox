@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Files Tidyfox may hand to a viewer app, read-only and one at a time:
+    the phone's shared storage and memory cards. Nothing in app-private
+    storage is listed.
+-->
+<paths>
+    <external-path name="shared" path="." />
+    <root-path name="volumes" path="storage/" />
+</paths>

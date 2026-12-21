@@ -21,9 +21,15 @@ def pdf_escape(text):
 
 
 def text_stream(lines):
-    ops = ["BT", "/F1 12 Tf", "14 TL", "72 760 Td"]
+    """lines: strings in 12 pt, or (text, size) pairs for larger type."""
+    ops = ["BT", "72 760 Td"]
+    current = None
     for line in lines:
-        ops.append("(%s) Tj T*" % pdf_escape(line))
+        text, size = line if isinstance(line, tuple) else (line, 12)
+        if size != current:
+            ops += ["/F1 %d Tf" % size, "%d TL" % (size + 2)]
+            current = size
+        ops.append("(%s) Tj T*" % pdf_escape(text))
     ops.append("ET")
     return "\n".join(ops).encode("latin-1")
 
@@ -119,6 +125,14 @@ TEXT_PAGES = [
         "Transitive dependencies are removed, so non-key attributes",
         "depend only on the key. BCNF is a stricter version of 3NF.",
     ]),
+]
+
+# A first page whose title is set in large type, wrapped over two lines, and no title property.
+HEADING_PAGES = [
+    ("text", [HEADER, ("Operating Systems", 24), ("Process Scheduling", 24), "",
+              "A scheduler picks the next process to run on the CPU.",
+              "Round robin gives each process a fixed time slice."]),
+    ("text", ["Shortest job first minimises the average waiting time."]),
 ]
 
 SCAN_LINES = ["Operating Systems - Unit 4", "Page replacement: FIFO, LRU, Optimal", "Belady's anomaly"]
@@ -230,6 +244,7 @@ def main():
     write_pdf(os.path.join(OUT, "text.pdf"), TEXT_PAGES, title="Database Normalization Notes")
     write_pdf(os.path.join(OUT, "scanned.pdf"), [("scan", SCAN_LINES), ("scan", ["Thrashing and working sets"])])
     write_pdf(os.path.join(OUT, "mixed.pdf"), [TEXT_PAGES[0], ("scan", SCAN_LINES)], title="Microsoft Word - notes.docx")
+    write_pdf(os.path.join(OUT, "heading.pdf"), HEADING_PAGES)
     write_pptx(os.path.join(OUT, "slides.pptx"))
     write_docx(os.path.join(OUT, "lab.docx"))
     with open(os.path.join(OUT, "notes.md"), "wb") as f:

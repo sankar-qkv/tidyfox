@@ -72,7 +72,7 @@ enum class FileKind {
     }
 }
 
-/** Extensions Tidyfox can read text from (Phase 3); everything else is [IndexStatus.SKIPPED]. */
+/** Extensions Tidyfox can read text from; everything else is [IndexStatus.SKIPPED]. */
 object Extractable {
     val extensions: Set<String> = setOf("pdf", "pptx", "docx", "txt", "md", "markdown")
 

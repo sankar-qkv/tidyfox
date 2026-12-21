@@ -6,6 +6,8 @@ import app.tidyfox.core.common.IoDispatcher
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.extract.DocumentIndexer
+import app.tidyfox.extract.DocumentLabeler
+import app.tidyfox.extract.DocumentThumbnails
 import app.tidyfox.extract.DocumentSource
 import app.tidyfox.extract.OfficeXmlExtractor
 import app.tidyfox.extract.PdfTextExtractor
@@ -46,6 +48,29 @@ object ExtractModule {
         clock = clock,
         ioDispatcher = ioDispatcher,
     )
+
+    @Provides
+    fun provideDocumentLabeler(
+        @ApplicationContext context: Context,
+        textIndex: TextIndex,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): DocumentLabeler {
+        val prefs = context.getSharedPreferences("text_index", Context.MODE_PRIVATE)
+        val version = object : DocumentLabeler.RulesVersion {
+            override fun get() = prefs.getInt(KEY_LABEL_RULES, 0)
+
+            override fun set(version: Int) {
+                prefs.edit().putInt(KEY_LABEL_RULES, version).apply()
+            }
+        }
+        return DocumentLabeler(textIndex, ioDispatcher, version)
+    }
+
+    private const val KEY_LABEL_RULES = "label_rules_version"
+
+    @Provides
+    @Singleton
+    fun provideDocumentThumbnails(@ApplicationContext context: Context): DocumentThumbnails = DocumentThumbnails(context)
 
     @Provides
     fun provideIndexScheduler(@ApplicationContext context: Context): IndexScheduler = WorkManagerIndexScheduler(context)

@@ -86,7 +86,7 @@ class MigrationTest {
     }
 
     @Test
-    fun version1MigratesStraightTo3() {
+    fun version1MigratesStraightToTheLatest() {
         helper.createDatabase(1).use { db ->
             db.execSQL(
                 "INSERT INTO scan_state (volume_name, media_store_version, last_generation, last_full_scan_at) " +
@@ -94,8 +94,53 @@ class MigrationTest {
             )
         }
 
-        helper.runMigrationsAndValidate(3).use { db ->
+        helper.runMigrationsAndValidate(5).use { db ->
             assertThat(db.firstRow("SELECT last_generation FROM scan_state")).containsExactly("42")
+        }
+    }
+
+    @Test
+    fun version3To4KeepsExtractedTextAndAddsTitleColumns() {
+        helper.createDatabase(3).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO file (id, path, name, ext, folder, size_bytes, date_modified, content_hash, index_status,
+                    is_favorite, is_archived, is_trashed)
+                VALUES (5, '/s/Documents/a.pdf', 'a.pdf', 'pdf', 'Documents', 10, 1000, NULL, 'TEXT', 0, 0, 0)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO doc (file_id, page_count, has_text_layer, ocr_pages, title, key_phrases, language, summary,
+                    char_count, extractor_version, extracted_at, extract_millis)
+                VALUES (5, 3, 1, '', 'DBMS notes', NULL, NULL, NULL, 42, 1, 2000, 30)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(4).use { db ->
+            assertThat(db.firstRow("SELECT title, page_count, extractor_version FROM doc WHERE file_id = 5"))
+                .containsExactly("DBMS notes", "3", "1").inOrder()
+            assertThat(db.firstRow("SELECT title_source IS NULL, title_candidates IS NULL FROM doc WHERE file_id = 5"))
+                .containsExactly("1", "1").inOrder()
+        }
+    }
+
+    @Test
+    fun version4To5GivesEveryFileAFreshReadCount() {
+        helper.createDatabase(4).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO file (id, path, name, ext, folder, size_bytes, date_modified, content_hash, index_status,
+                    is_favorite, is_archived, is_trashed)
+                VALUES (5, '/s/Documents/a.pdf', 'a.pdf', 'pdf', 'Documents', 10, 1000, NULL, 'FAILED', 0, 0, 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(5).use { db ->
+            assertThat(db.firstRow("SELECT index_status, read_attempts FROM file WHERE id = 5"))
+                .containsExactly("FAILED", "0").inOrder()
         }
     }
 

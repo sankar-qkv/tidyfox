@@ -5,11 +5,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.tidyfox.BuildConfig
+import app.tidyfox.ui.documents.DocumentsRoute
+import app.tidyfox.ui.file.FileRoute
 import app.tidyfox.ui.files.PickFilesRoute
 import app.tidyfox.ui.home.HomeRoute
 import app.tidyfox.ui.review.ReviewRoute
 import app.tidyfox.ui.textindex.TextDetailRoute
 import app.tidyfox.ui.textindex.TextIndexRoute
+import app.tidyfox.ui.titlecheck.TitleCheckRoute
 import app.tidyfox.ui.trash.TrashRoute
 import kotlinx.serialization.Serializable
 
@@ -23,10 +26,19 @@ sealed interface Destination {
 
     @Serializable data object Trash : Destination
 
+    /** Every file with text, as preview cards. */
+    @Serializable data object Documents : Destination
+
+    /** One file's card in full. */
+    @Serializable data class File(val fileId: Long) : Destination
+
     /** Debug builds only: what the indexing job read. */
     @Serializable data object TextIndex : Destination
 
     @Serializable data class TextDetail(val fileId: Long) : Destination
+
+    /** Debug builds only: mark 100 titles right or wrong. */
+    @Serializable data object TitleCheck : Destination
 }
 
 @Composable
@@ -40,6 +52,8 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
                 onPickFolderClick = onPickFolderClick,
                 onPickFilesClick = { nav.navigate(Destination.PickFiles) },
                 onTrashClick = { nav.navigate(Destination.Trash) },
+                onDocumentsClick = { nav.navigate(Destination.Documents) },
+                onFileClick = { nav.navigate(Destination.File(it)) },
                 onTextIndexClick = if (BuildConfig.DEBUG) ({ nav.navigate(Destination.TextIndex) }) else null,
             )
         }
@@ -59,10 +73,23 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
             TrashRoute(onBack = { nav.popBackStack() })
         }
         composable<Destination.TextIndex> {
-            TextIndexRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.TextDetail(it)) })
+            TextIndexRoute(
+                onBack = { nav.popBackStack() },
+                onFileClick = { nav.navigate(Destination.TextDetail(it)) },
+                onTitleCheckClick = { nav.navigate(Destination.TitleCheck) },
+            )
         }
         composable<Destination.TextDetail> {
             TextDetailRoute(onBack = { nav.popBackStack() })
+        }
+        composable<Destination.Documents> {
+            DocumentsRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+        }
+        composable<Destination.File> {
+            FileRoute(onBack = { nav.popBackStack() })
+        }
+        composable<Destination.TitleCheck> {
+            TitleCheckRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
     }
 }

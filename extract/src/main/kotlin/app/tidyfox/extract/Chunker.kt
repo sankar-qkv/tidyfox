@@ -10,7 +10,7 @@ import kotlin.math.ceil
  * paragraph stays whole unless it alone is too long.
  *
  * Tokens are estimated from words (about 1.3 tokens a word for English
- * notes); Phase 6 replaces the estimate with the embedder's own tokenizer.
+ * notes); search will replace the estimate with the embedder's own tokenizer.
  */
 object Chunker {
 

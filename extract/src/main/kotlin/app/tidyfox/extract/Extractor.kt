@@ -1,5 +1,6 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.model.text.TitleCandidate
 import java.io.File
 import java.io.InputStream
 
@@ -22,7 +23,8 @@ interface Extractor {
 data class Extracted(
     val pages: List<String>,
     val needsOcrPages: List<Int> = emptyList(),
-    val titleCandidate: String? = null,
+    /** Titles the file suggests, already filtered of junk such as "Microsoft Word - Document1". */
+    val titleCandidates: List<TitleCandidate> = emptyList(),
     /** The real page count; can exceed [pages] when a huge file was cut short. */
     val pageCount: Int = pages.size,
 )

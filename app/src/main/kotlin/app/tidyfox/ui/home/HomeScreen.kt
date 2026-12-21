@@ -1,5 +1,6 @@
 package app.tidyfox.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -53,11 +54,16 @@ fun HomeRoute(
     onPickFolderClick: () -> Unit,
     onPickFilesClick: () -> Unit,
     onTrashClick: () -> Unit,
+    onDocumentsClick: () -> Unit,
+    onFileClick: (Long) -> Unit,
     onTextIndexClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick, onTextIndexClick)
+    HomeScreen(
+        state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick,
+        onDocumentsClick, onFileClick, onTextIndexClick,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +75,8 @@ fun HomeScreen(
     onPickFolderClick: () -> Unit,
     onPickFilesClick: () -> Unit,
     onTrashClick: () -> Unit,
+    onDocumentsClick: () -> Unit = {},
+    onFileClick: (Long) -> Unit = {},
     /** Debug builds pass this to show the text-index screen; null hides it. */
     onTextIndexClick: (() -> Unit)? = null,
 ) {
@@ -98,12 +106,15 @@ fun HomeScreen(
                 item { ReadOnlyCard(onAllowAllFilesClick, onPickFolderClick) }
             }
             item { SummaryCard(state) }
+            if (state.fileCount > 0) {
+                item { DocumentsCard(onDocumentsClick) }
+            }
             if (!readOnly && state.fileCount > 0) {
                 item { PickFilesCard(onPickFilesClick) }
             }
             if (state.largest.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.home_largest_title)) }
-                items(state.largest, key = { it.id }) { FileRow(it) }
+                items(state.largest, key = { it.id }) { file -> FileRow(file, Modifier.clickable { onFileClick(file.id) }) }
             }
         }
     }
@@ -153,6 +164,17 @@ private fun KindRow(total: KindTotal) {
             modifier = Modifier.padding(end = 16.dp),
         )
         Text(fileSize(total.totalBytes), style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun DocumentsCard(onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.home_documents_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.home_documents_body), style = MaterialTheme.typography.bodyMedium)
+            FilledTonalButton(onClick = onClick) { Text(stringResource(R.string.home_documents_button)) }
+        }
     }
 }
 

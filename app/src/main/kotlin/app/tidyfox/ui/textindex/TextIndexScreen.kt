@@ -1,5 +1,7 @@
 package app.tidyfox.ui.textindex
 
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,24 +37,35 @@ import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.fileSize
 
 @Composable
-fun TextIndexRoute(onBack: () -> Unit, onFileClick: (Long) -> Unit, viewModel: TextIndexViewModel = hiltViewModel()) {
+fun TextIndexRoute(
+    onBack: () -> Unit,
+    onFileClick: (Long) -> Unit,
+    onTitleCheckClick: () -> Unit,
+    viewModel: TextIndexViewModel = hiltViewModel(),
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    TextIndexScreen(state, onBack, onFileClick, viewModel::indexNow)
+    TextIndexScreen(state, onBack, onFileClick, viewModel::indexNow, onTitleCheckClick)
 }
 
 @Composable
-fun TextIndexScreen(state: TextIndexUiState, onBack: () -> Unit, onFileClick: (Long) -> Unit, onIndexNow: () -> Unit) {
+fun TextIndexScreen(
+    state: TextIndexUiState,
+    onBack: () -> Unit,
+    onFileClick: (Long) -> Unit,
+    onIndexNow: () -> Unit,
+    onTitleCheckClick: () -> Unit = {},
+) {
     Scaffold(topBar = { BackTopBar(stringResource(R.string.text_index_title), onBack) }) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             if (state.isIndexing) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            item { ProgressCard(state, onIndexNow) }
+            item { ProgressCard(state, onIndexNow, onTitleCheckClick) }
             items(state.docs, key = { it.file.id }) { DocRow(it, onClick = { onFileClick(it.file.id) }) }
         }
     }
 }
 
 @Composable
-private fun ProgressCard(state: TextIndexUiState, onIndexNow: () -> Unit) {
+private fun ProgressCard(state: TextIndexUiState, onIndexNow: () -> Unit, onTitleCheckClick: () -> Unit) {
     val p = state.progress
     Card(Modifier.fillMaxWidth().padding(16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -61,7 +74,10 @@ private fun ProgressCard(state: TextIndexUiState, onIndexNow: () -> Unit) {
             state.averageMillis?.let {
                 Text(stringResource(R.string.text_index_average, it, state.docs.count { d -> d.doc != null }), style = MaterialTheme.typography.bodyMedium)
             }
-            FilledTonalButton(onClick = onIndexNow) { Text(stringResource(R.string.text_index_now)) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onIndexNow) { Text(stringResource(R.string.text_index_now)) }
+                TextButton(onClick = onTitleCheckClick) { Text(stringResource(R.string.title_check_title)) }
+            }
         }
     }
 }

@@ -31,7 +31,7 @@ internal interface FileDao {
     @Query(
         """
         UPDATE file SET size_bytes = :sizeBytes, date_modified = :dateModified,
-            content_hash = NULL, index_status = :indexStatus
+            content_hash = NULL, index_status = :indexStatus, read_attempts = 0
         WHERE id = :id
         """,
     )

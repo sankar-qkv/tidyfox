@@ -1,5 +1,7 @@
 package app.tidyfox.extract
 
+import app.tidyfox.core.model.text.TitleCandidate
+import app.tidyfox.core.model.text.TitleSource
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -15,7 +17,7 @@ class PlainTextExtractorTest {
         assertThat(result.pages[0]).startsWith("# DBMS revision")
         assertThat(result.pages[0]).contains("नॉर्मलाइज़ेशन")
         assertThat(result.pages[1]).contains("Second page")
-        assertThat(result.titleCandidate).isEqualTo("DBMS revision")
+        assertThat(result.titleCandidates).containsExactly(TitleCandidate("DBMS revision", TitleSource.HEADING))
     }
 
     @Test
@@ -36,6 +38,6 @@ class PlainTextExtractorTest {
     fun aPlainTextFileHasNoTitle() {
         val source = DocumentSource(file = null) { "# not markdown here".byteInputStream() }
 
-        assertThat(extractor.extract(source).titleCandidate).isNull()
+        assertThat(extractor.extract(source).titleCandidates).isEmpty()
     }
 }

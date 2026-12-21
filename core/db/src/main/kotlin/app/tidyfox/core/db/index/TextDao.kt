@@ -1,12 +1,28 @@
 package app.tidyfox.core.db.index
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import app.tidyfox.core.db.file.FileEntity
 import app.tidyfox.core.model.file.IndexStatus
 import kotlinx.coroutines.flow.Flow
+
+/** Every doc column, prefixed "doc_" for a nullable [Embedded] doc next to `file.*`. */
+private const val DOC_COLUMNS = """
+    doc.file_id AS doc_file_id, doc.page_count AS doc_page_count, doc.has_text_layer AS doc_has_text_layer,
+    doc.ocr_pages AS doc_ocr_pages, doc.title AS doc_title, doc.title_source AS doc_title_source,
+    doc.title_candidates AS doc_title_candidates, doc.key_phrases AS doc_key_phrases, doc.language AS doc_language,
+    doc.summary AS doc_summary, doc.char_count AS doc_char_count, doc.extractor_version AS doc_extractor_version,
+    doc.extracted_at AS doc_extracted_at, doc.extract_millis AS doc_extract_millis
+"""
+
+/** Files whose text was read: the ones with a preview card. */
+private const val HAS_TEXT = "file.index_status IN ('TEXT', 'NEEDS_OCR', 'DONE')"
+
+private const val LIVE = "file.is_trashed = 0 AND file.is_archived = 0"
 
 @Dao
 internal interface TextDao {
@@ -33,6 +49,35 @@ internal interface TextDao {
     )
     suspend fun setStatusIf(id: Long, sizeBytes: Long, dateModified: Long, expected: IndexStatus, status: IndexStatus): Int
 
+    /**
+     * Marks a pending file FAILED and counts the attempt, only if it still
+     * has the size and time the caller saw. Returns 0 if it changed.
+     */
+    @Query(
+        """
+        UPDATE file SET index_status = 'FAILED', read_attempts = read_attempts + 1
+        WHERE id = :id AND size_bytes = :sizeBytes AND date_modified = :dateModified AND index_status = 'PENDING'
+        """,
+    )
+    suspend fun claim(id: Long, sizeBytes: Long, dateModified: Long): Int
+
+    @Query("UPDATE file SET read_attempts = :attempts WHERE id = :id")
+    suspend fun setAttempts(id: Long, attempts: Int)
+
+    /** Files whose last read was cut short (the app was killed) go back to the queue, up to [maxAttempts] tries. */
+    @Query("UPDATE file SET index_status = 'PENDING' WHERE index_status = 'FAILED' AND read_attempts < :maxAttempts AND $LIVE")
+    suspend fun requeueInterrupted(maxAttempts: Int): Int
+
+    /** Sends files read by an older extractor back to the queue. Their old text stays until replaced. */
+    @Query(
+        """
+        UPDATE file SET index_status = 'PENDING'
+        WHERE index_status IN ('TEXT', 'NEEDS_OCR', 'DONE')
+            AND id IN (SELECT file_id FROM doc WHERE extractor_version < :version)
+        """,
+    )
+    suspend fun requeueOutdated(version: Int): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDoc(doc: DocEntity)
 
@@ -51,6 +96,29 @@ internal interface TextDao {
     @Query("SELECT * FROM chunk WHERE file_id = :fileId ORDER BY ordinal")
     suspend fun chunks(fileId: Long): List<ChunkEntity>
 
+    /** What the labelling job needs for every live file with text. */
+    @Query(
+        """
+        SELECT file.id AS file_id, file.name AS name, doc.page_count AS page_count, doc.char_count AS char_count,
+            doc.title_candidates AS title_candidates
+        FROM doc JOIN file ON file.id = doc.file_id
+        WHERE $LIVE AND $HAS_TEXT
+        ORDER BY file.id
+        """,
+    )
+    suspend fun labelRows(): List<LabelRow>
+
+    @Query(
+        """
+        SELECT COUNT(*) FROM doc JOIN file ON file.id = doc.file_id
+        WHERE doc.key_phrases IS NULL AND $LIVE AND $HAS_TEXT
+        """,
+    )
+    suspend fun unlabelledCount(): Int
+
+    @Query("UPDATE doc SET title = :title, title_source = :titleSource, key_phrases = :keyPhrases WHERE file_id = :fileId")
+    suspend fun setLabel(fileId: Long, title: String, titleSource: String, keyPhrases: String)
+
     @Query(
         """
         SELECT index_status AS status, COUNT(*) AS file_count FROM file
@@ -62,29 +130,43 @@ internal interface TextDao {
     /** Files that went through the job (or failed in it), most recently read first. */
     @Query(
         """
-        SELECT file.*, doc.page_count AS doc_page_count, doc.ocr_pages AS doc_ocr_pages, doc.title AS doc_title,
-            doc.char_count AS doc_char_count, doc.extractor_version AS doc_extractor_version,
-            doc.extracted_at AS doc_extracted_at, doc.extract_millis AS doc_extract_millis
+        SELECT file.*, $DOC_COLUMNS
         FROM file LEFT JOIN doc ON doc.file_id = file.id
-        WHERE file.is_trashed = 0 AND file.is_archived = 0 AND file.index_status IN ('TEXT', 'NEEDS_OCR', 'DONE', 'FAILED')
+        WHERE $LIVE AND file.index_status IN ('TEXT', 'NEEDS_OCR', 'DONE', 'FAILED')
         ORDER BY doc.extracted_at IS NULL, doc.extracted_at DESC, file.id DESC LIMIT :limit
         """,
     )
-    fun observeIndexed(limit: Int): Flow<List<IndexedRow>>
+    fun observeIndexed(limit: Int): Flow<List<FileWithDoc>>
+
+    /** Files with a preview card, newest first. */
+    @Query(
+        """
+        SELECT file.*, $DOC_COLUMNS
+        FROM file JOIN doc ON doc.file_id = file.id
+        WHERE $LIVE AND $HAS_TEXT
+        ORDER BY file.date_modified DESC, file.id DESC LIMIT :limit
+        """,
+    )
+    fun observeDocuments(limit: Int): Flow<List<FileWithDoc>>
+
+    @Query("SELECT file.*, $DOC_COLUMNS FROM file LEFT JOIN doc ON doc.file_id = file.id WHERE file.id = :fileId")
+    fun observeFile(fileId: Long): Flow<FileWithDoc?>
 }
 
 internal data class StatusCountRow(
-    @androidx.room.ColumnInfo(name = "status") val status: IndexStatus,
-    @androidx.room.ColumnInfo(name = "file_count") val fileCount: Int,
+    @ColumnInfo(name = "status") val status: IndexStatus,
+    @ColumnInfo(name = "file_count") val fileCount: Int,
 )
 
-internal data class IndexedRow(
-    @androidx.room.Embedded val file: FileEntity,
-    @androidx.room.ColumnInfo(name = "doc_page_count") val pageCount: Int?,
-    @androidx.room.ColumnInfo(name = "doc_ocr_pages") val ocrPages: String?,
-    @androidx.room.ColumnInfo(name = "doc_title") val title: String?,
-    @androidx.room.ColumnInfo(name = "doc_char_count") val charCount: Int?,
-    @androidx.room.ColumnInfo(name = "doc_extractor_version") val extractorVersion: Int?,
-    @androidx.room.ColumnInfo(name = "doc_extracted_at") val extractedAt: Long?,
-    @androidx.room.ColumnInfo(name = "doc_extract_millis") val extractMillis: Long?,
+internal data class FileWithDoc(
+    @Embedded val file: FileEntity,
+    @Embedded(prefix = "doc_") val doc: DocEntity?,
+)
+
+internal data class LabelRow(
+    @ColumnInfo(name = "file_id") val fileId: Long,
+    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "page_count") val pageCount: Int,
+    @ColumnInfo(name = "char_count") val charCount: Int,
+    @ColumnInfo(name = "title_candidates") val titleCandidates: String?,
 )
