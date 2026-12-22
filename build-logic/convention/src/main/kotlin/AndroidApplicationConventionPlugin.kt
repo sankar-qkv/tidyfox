@@ -48,6 +48,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     description = "Fails if the ${variant.name} merged manifest requests a forbidden permission."
                     mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
                     forbiddenPermissions.add("android.permission.INTERNET")
+                    forbiddenPermissions.add("android.permission.ACCESS_NETWORK_STATE")
                     report.set(layout.buildDirectory.file("reports/permissions/${variant.name}.txt"))
                 }
                 tasks.matching { it.name == "assemble$variantName" || it.name == "check" }

@@ -16,7 +16,7 @@ Tidyfox is an Android app that tidies up the documents piling up on your phone: 
 - Scans shared storage (with all-files access) or folders you pick (read-only), skipping `Android/data`, `Android/obb` and hidden folders. Rescans only look at what changed.
 - Storage overview: totals for PDFs, slides, documents and other files, and the 20 largest files.
 - Pick files by hand, then archive them into a verified zip or move them to Tidyfox's trash. Every batch can be undone from Trash and archive.
-- Reads the text of PDFs, slides, Word files and notes in the background, page by page, and marks scanned pages for OCR. A read cut short by the system is retried.
+- Reads the text of PDFs, slides, Word files and notes in the background, page by page, and reads scanned pages and pictures of text with on-device OCR while the phone charges. A read cut short by the system is retried.
 - Preview cards for every document: a picture of the first page, a title, the page count and five key phrases, without opening the file. Titles come from the document itself (its title property, the largest text on the first page, the first slide, a heading), skip headers that many files share, and add the subject to generic ones like "Module 3". Open the file in your viewer app or show it in its folder from there.
 
 Search, grouping and suggestions come next.

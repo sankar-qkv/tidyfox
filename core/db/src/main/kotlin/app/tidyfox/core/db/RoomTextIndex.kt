@@ -29,8 +29,32 @@ internal class RoomTextIndex(private val db: TidyfoxDatabase) : TextIndex {
 
     override suspend fun requeueInterrupted(): Int = dao.requeueInterrupted(TextIndex.MAX_READ_ATTEMPTS)
 
-    override suspend fun release(file: FileItem) {
-        dao.setStatusIf(file.id, file.sizeBytes, file.dateModified.toEpochMilli(), IndexStatus.FAILED, IndexStatus.PENDING)
+    override suspend fun nextNeedingOcr(limit: Int): List<FileItem> =
+        dao.needingOcr(limit, TextIndex.MAX_READ_ATTEMPTS).map { it.toModel() }
+
+    override suspend fun needingOcrCount(): Int = dao.needingOcrCount(TextIndex.MAX_READ_ATTEMPTS)
+
+    override suspend fun claimOcr(file: FileItem): Boolean =
+        dao.claimOcr(file.id, file.sizeBytes, file.dateModified.toEpochMilli(), TextIndex.MAX_READ_ATTEMPTS) == 1
+
+    override suspend fun releaseOcr(file: FileItem) = dao.uncountAttempt(file.id)
+
+    override suspend fun giveUpOcr(file: FileItem) = dao.setAttempts(file.id, TextIndex.MAX_READ_ATTEMPTS)
+
+    override suspend fun saveOcr(file: FileItem, doc: DocText, chunks: List<TextChunk>): Boolean = db.withTransaction {
+        val updated = dao.setStatusIf(file.id, file.sizeBytes, file.dateModified.toEpochMilli(), IndexStatus.NEEDS_OCR, IndexStatus.DONE)
+        if (updated == 0) return@withTransaction false
+        dao.setAttempts(file.id, 0)
+        dao.deleteChunks(listOf(file.id))
+        dao.upsertDoc(doc.toEntity(file.id))
+        if (chunks.isNotEmpty()) dao.insertChunks(chunks.map { it.toEntity(file.id) })
+        true
+    }
+
+    override suspend fun release(file: FileItem) = db.withTransaction {
+        val released = dao.setStatusIf(file.id, file.sizeBytes, file.dateModified.toEpochMilli(), IndexStatus.FAILED, IndexStatus.PENDING)
+        // Android stopping the job (heat, the time limit) is no fault of the file.
+        if (released == 1) dao.uncountAttempt(file.id)
     }
 
     override suspend fun save(file: FileItem, doc: DocText, chunks: List<TextChunk>, status: IndexStatus): Boolean {
@@ -62,6 +86,8 @@ internal class RoomTextIndex(private val db: TidyfoxDatabase) : TextIndex {
 
     override suspend fun requeueOutdated(version: Int): Int = dao.requeueOutdated(version)
 
+    override suspend fun requeueOutdated(version: Int, exts: Set<String>): Int = dao.requeueOutdatedOf(version, exts)
+
     override suspend fun needsLabels(): Boolean = dao.unlabelledCount() > 0
 
     override suspend fun labelInputs(): List<LabelInput> = dao.labelRows().map { row ->
@@ -71,7 +97,8 @@ internal class RoomTextIndex(private val db: TidyfoxDatabase) : TextIndex {
     override suspend fun saveLabels(labels: List<DocLabel>) {
         db.withTransaction {
             for (label in labels) {
-                dao.setLabel(label.fileId, label.title, label.titleSource.name, label.keyPhrases.joinToString("\n"))
+                dao.setTitle(label.fileId, label.title, label.titleSource.name)
+                label.keyPhrases?.let { dao.setKeyPhrases(label.fileId, it.joinToString("\n")) }
             }
         }
     }

@@ -64,19 +64,59 @@ internal interface TextDao {
     @Query("UPDATE file SET read_attempts = :attempts WHERE id = :id")
     suspend fun setAttempts(id: Long, attempts: Int)
 
+    /** Live files with scanned pages still to read, newest first; files OCR gave up on are left out. */
+    @Query(
+        """
+        SELECT * FROM file WHERE index_status = 'NEEDS_OCR' AND read_attempts < :maxAttempts AND $LIVE
+        ORDER BY date_modified DESC, id DESC LIMIT :limit
+        """,
+    )
+    suspend fun needingOcr(limit: Int, maxAttempts: Int): List<FileEntity>
+
+    @Query("SELECT COUNT(*) FROM file WHERE index_status = 'NEEDS_OCR' AND read_attempts < :maxAttempts AND $LIVE")
+    suspend fun needingOcrCount(maxAttempts: Int): Int
+
+    /** Counts an OCR attempt on a file still waiting for it, unchanged since the caller saw it. */
+    @Query(
+        """
+        UPDATE file SET read_attempts = read_attempts + 1
+        WHERE id = :id AND size_bytes = :sizeBytes AND date_modified = :dateModified
+            AND index_status = 'NEEDS_OCR' AND read_attempts < :maxAttempts
+        """,
+    )
+    suspend fun claimOcr(id: Long, sizeBytes: Long, dateModified: Long, maxAttempts: Int): Int
+
+    @Query("UPDATE file SET read_attempts = MAX(read_attempts - 1, 0) WHERE id = :id")
+    suspend fun uncountAttempt(id: Long)
+
     /** Files whose last read was cut short (the app was killed) go back to the queue, up to [maxAttempts] tries. */
     @Query("UPDATE file SET index_status = 'PENDING' WHERE index_status = 'FAILED' AND read_attempts < :maxAttempts AND $LIVE")
     suspend fun requeueInterrupted(maxAttempts: Int): Int
 
-    /** Sends files read by an older extractor back to the queue. Their old text stays until replaced. */
+    /**
+     * Sends files read by an older extractor back to the queue, with a fresh
+     * count of attempts. Their old text stays until replaced. Failed files
+     * stay failed: one that breaks the reader would otherwise be retried on
+     * every run.
+     */
     @Query(
         """
-        UPDATE file SET index_status = 'PENDING'
+        UPDATE file SET index_status = 'PENDING', read_attempts = 0
         WHERE index_status IN ('TEXT', 'NEEDS_OCR', 'DONE')
             AND id IN (SELECT file_id FROM doc WHERE extractor_version < :version)
         """,
     )
     suspend fun requeueOutdated(version: Int): Int
+
+    /** [requeueOutdated] for some file types only. */
+    @Query(
+        """
+        UPDATE file SET index_status = 'PENDING', read_attempts = 0
+        WHERE index_status IN ('TEXT', 'NEEDS_OCR', 'DONE') AND ext IN (:exts)
+            AND id IN (SELECT file_id FROM doc WHERE extractor_version < :version)
+        """,
+    )
+    suspend fun requeueOutdatedOf(version: Int, exts: Set<String>): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDoc(doc: DocEntity)
@@ -116,8 +156,11 @@ internal interface TextDao {
     )
     suspend fun unlabelledCount(): Int
 
-    @Query("UPDATE doc SET title = :title, title_source = :titleSource, key_phrases = :keyPhrases WHERE file_id = :fileId")
-    suspend fun setLabel(fileId: Long, title: String, titleSource: String, keyPhrases: String)
+    @Query("UPDATE doc SET title = :title, title_source = :titleSource WHERE file_id = :fileId")
+    suspend fun setTitle(fileId: Long, title: String, titleSource: String)
+
+    @Query("UPDATE doc SET key_phrases = :keyPhrases WHERE file_id = :fileId")
+    suspend fun setKeyPhrases(fileId: Long, keyPhrases: String)
 
     @Query(
         """

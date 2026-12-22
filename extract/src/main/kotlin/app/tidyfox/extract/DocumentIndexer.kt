@@ -36,10 +36,11 @@ class DocumentIndexer internal constructor(
 
     /**
      * Reads pending files until none are left or [shouldStop] says so. Files
-     * read by an older [EXTRACTOR_VERSION] join the queue first.
+     * read by an older extractor (see [versionOf]) join the queue first.
      */
     suspend fun indexPending(shouldStop: () -> Boolean = { false }): IndexRunResult {
         textIndex.requeueOutdated(EXTRACTOR_VERSION)
+        textIndex.requeueOutdated(OFFICE_VERSION, OFFICE_TYPES)
         textIndex.requeueInterrupted()
         var read = 0
         var needOcr = 0
@@ -94,7 +95,7 @@ class DocumentIndexer internal constructor(
             titleSource = title.source,
             titleCandidates = extracted.titleCandidates,
             charCount = pages.sumOf { it.length },
-            extractorVersion = EXTRACTOR_VERSION,
+            extractorVersion = versionOf(file.ext),
             extractedAt = clock.instant(),
             extractMillis = started.elapsedNow().inWholeMilliseconds,
         )
@@ -113,8 +114,20 @@ class DocumentIndexer internal constructor(
          * file again.
          * 1. First version.
          * 2. Title candidates (largest text on a PDF's first page), symbol-font bullets.
+         * 3. OCR titles only from confidently read lines: scans are read again.
          */
-        const val EXTRACTOR_VERSION = 2
+        const val EXTRACTOR_VERSION = 3
+
+        /**
+         * The same for PPTX and DOCX alone, so a change to them does not
+         * send every scanned PDF through OCR again.
+         * 4. Pages that are only pictures wait for OCR.
+         */
+        const val OFFICE_VERSION = 4
+        private val OFFICE_TYPES = setOf("pptx", "docx")
+
+        fun versionOf(ext: String): Int = if (ext.lowercase() in OFFICE_TYPES) OFFICE_VERSION else EXTRACTOR_VERSION
+
         private const val BATCH = 20
     }
 }

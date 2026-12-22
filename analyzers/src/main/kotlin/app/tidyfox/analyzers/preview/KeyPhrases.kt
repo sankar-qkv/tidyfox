@@ -52,26 +52,66 @@ object KeyPhrases {
         fun of(key: String): Int = counts[key] ?: 0
     }
 
+    /**
+     * Counts the phrases in [text]. Scans character by character: this runs
+     * over every page in the library, where regular expressions are many
+     * times slower.
+     */
     fun count(text: String): PhraseCounts {
         val counts = HashMap<String, Int>()
         val surface = HashMap<String, String>()
+        val run = ArrayList<String>()
         var words = 0
-        val clipped = if (text.length > MAX_CHARS) text.substring(0, MAX_CHARS) else text
-        for (segment in clipped.split(SEGMENT_BREAK)) {
-            val run = ArrayList<String>()
-            fun flushRun() {
-                addPhrases(run, counts, surface)
-                run.clear()
-            }
-            for (match in WORD.findAll(segment)) {
-                val word = match.value
-                words++
-                if (word.none { it.isLetter() } || word.length < 2) flushRun() else run += word
-            }
-            flushRun()
+        fun flushRun() {
+            addPhrases(run, counts, surface)
+            run.clear()
         }
+        val end = minOf(text.length, MAX_CHARS)
+        var i = 0
+        while (i < end) {
+            val wordEnd = wordEnd(text, i, end)
+            if (wordEnd == i) {
+                if (breaksSegment(text, i, end)) flushRun()
+                i += Character.charCount(text.codePointAt(i))
+                continue
+            }
+            val word = text.substring(i, wordEnd)
+            words++
+            if (word.length < 2 || word.none { it.isLetter() }) flushRun() else run += word
+            i = wordEnd
+        }
+        flushRun()
         return PhraseCounts(counts, surface, words)
     }
+
+    /**
+     * Where the word starting at [start] ends, or [start] if none does.
+     * Words are letters (of any script, with combining marks) and digits,
+     * and may hold single apostrophes or hyphens inside.
+     */
+    private fun wordEnd(text: String, start: Int, end: Int): Int {
+        var i = start
+        while (i < end) {
+            val joined = i > start && text[i] in WORD_JOINERS
+            val at = if (joined) i + 1 else i
+            if (at >= end) break
+            val codePoint = text.codePointAt(at)
+            if (!isWordPart(codePoint)) break
+            i = at + Character.charCount(codePoint)
+        }
+        return i
+    }
+
+    private fun isWordPart(codePoint: Int): Boolean = when (codePoint) {
+        in 'a'.code..'z'.code, in 'A'.code..'Z'.code, in '0'.code..'9'.code -> true
+        in 0 until FIRST_NON_ASCII -> false
+        else -> (WORD_TYPES shr Character.getType(codePoint)) and 1 == 1
+    }
+
+    /** Phrases never cross a line, a sentence, a list mark or a spaced hyphen. */
+    private fun breaksSegment(text: String, i: Int, end: Int): Boolean =
+        text[i] in SEGMENT_BREAKS ||
+            text[i] == '-' && i > 0 && i + 1 < end && text[i - 1].isWhitespace() && text[i + 1].isWhitespace()
 
     /** Up to [limit] phrases, best first, no word repeated across them. */
     fun pick(candidates: List<Phrase>, df: DocumentFrequency, limit: Int = PICKED): List<String> {
@@ -94,17 +134,17 @@ object KeyPhrases {
     }
 
     private fun addPhrases(run: List<String>, counts: MutableMap<String, Int>, surface: MutableMap<String, String>) {
+        val lower = run.map { it.lowercase() }
+        val isStop = lower.map { it in STOP_WORDS }
         for (start in run.indices) {
-            for (size in 1..MAX_WORDS) {
-                val end = start + size
-                if (end > run.size) break
-                val words = run.subList(start, end)
-                val lower = words.map { it.lowercase() }
-                if (lower.first() in STOP_WORDS || lower.last() in STOP_WORDS) continue
-                if (size == 1 && lower[0].length < MIN_SINGLE_WORD) continue
-                val key = lower.joinToString(" ")
-                counts[key] = (counts[key] ?: 0) + 1
-                surface.putIfAbsent(key, words.joinToString(" "))
+            if (isStop[start]) continue
+            var key = ""
+            for (last in start until minOf(start + MAX_WORDS, run.size)) {
+                key = if (last == start) lower[start] else key + ' ' + lower[last]
+                if (isStop[last] || last == start && key.length < MIN_SINGLE_WORD) continue
+                val seen = counts[key] ?: 0
+                counts[key] = seen + 1
+                if (seen == 0) surface[key] = run.subList(start, last + 1).joinToString(" ")
             }
         }
     }
@@ -121,11 +161,18 @@ object KeyPhrases {
         if (letters.length in 2..MAX_ACRONYM && letters.all { it.isUpperCase() }) word else word.lowercase()
     }
 
-    /** Words, including Indian scripts (letters plus combining marks) and inner apostrophes or hyphens. */
-    private val WORD = Regex("""[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*""")
+    private const val WORD_JOINERS = "'’-"
 
-    /** Phrases never cross a line, a sentence or a list mark. */
-    private val SEGMENT_BREAK = Regex("""[\n\r.,;:!?()\[\]{}"“”|•·/\\<>=+*#@&%$^~_–—]+|\s-\s""")
+    private const val SEGMENT_BREAKS = "\n\r.,;:!?()[]{}\"“”|•·/\\<>=+*#@&%$^~_–—"
+
+    private const val FIRST_NON_ASCII = 128
+
+    /** Letters, combining marks and numbers, as a bit set of [Character.getType] values. */
+    private val WORD_TYPES = listOf(
+        Character.UPPERCASE_LETTER, Character.LOWERCASE_LETTER, Character.TITLECASE_LETTER, Character.MODIFIER_LETTER,
+        Character.OTHER_LETTER, Character.NON_SPACING_MARK, Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK,
+        Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER,
+    ).fold(0) { bits, type -> bits or (1 shl type.toInt()) }
 
     private val STOP_WORDS = setOf(
         "a", "about", "above", "after", "again", "against", "all", "also", "am", "an", "and", "any", "are", "as", "at",

@@ -42,7 +42,32 @@ interface TextIndex {
     /** Sends files whose read was cut short back to the queue. Returns how many. */
     suspend fun requeueInterrupted(): Int
 
-    /** Puts a claimed file back in the queue: reading it was cancelled, not failed. */
+    /** Up to [limit] live files with scanned pages waiting for OCR, newest first. */
+    suspend fun nextNeedingOcr(limit: Int): List<FileItem>
+
+    /** How many files [nextNeedingOcr] would still return. */
+    suspend fun needingOcrCount(): Int
+
+    /**
+     * Counts an OCR attempt, like [claim]: a file whose OCR keeps killing the
+     * app is given up after [MAX_READ_ATTEMPTS]. Returns false if the file
+     * changed or is no longer waiting.
+     */
+    suspend fun claimOcr(file: FileItem): Boolean
+
+    /** OCR was stopped politely (Android paused the job): the attempt does not count. */
+    suspend fun releaseOcr(file: FileItem)
+
+    /** OCR failed on this file (a broken page): it is not tried again. */
+    suspend fun giveUpOcr(file: FileItem)
+
+    /**
+     * Replaces the file's text with the OCR'd version and marks it DONE, in
+     * one transaction, unless the file changed since [claimOcr].
+     */
+    suspend fun saveOcr(file: FileItem, doc: DocText, chunks: List<TextChunk>): Boolean
+
+    /** Puts a claimed file back in the queue: reading it was cancelled, not failed, so the attempt does not count. */
     suspend fun release(file: FileItem)
 
     /**
@@ -71,6 +96,9 @@ interface TextIndex {
     /** Sends files read by an extractor older than [version] back to the queue; returns how many. */
     suspend fun requeueOutdated(version: Int): Int
 
+    /** The same, for files with these (lower-case) extensions only. */
+    suspend fun requeueOutdated(version: Int, exts: Set<String>): Int
+
     /** True when some file with text has no title or key phrases picked yet. */
     suspend fun needsLabels(): Boolean
 
@@ -95,4 +123,5 @@ data class LabelInput(
     val candidates: List<TitleCandidate>,
 )
 
-data class DocLabel(val fileId: Long, val title: String, val titleSource: TitleSource, val keyPhrases: List<String>)
+/** [keyPhrases] null leaves the stored ones as they are. */
+data class DocLabel(val fileId: Long, val title: String, val titleSource: TitleSource, val keyPhrases: List<String>?)

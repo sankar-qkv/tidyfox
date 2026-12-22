@@ -30,8 +30,11 @@ object TitlePicker {
      *    never a title.
      * 5. When the file name means nothing ("DOC-20261127-WA0003"), the
      *    shared subject is the title instead.
+     * 6. Tool defaults ("Photo Album", "PptxGenJS Presentation") are not titles.
+     * 7. Text from the page must read like a title: no code, no piece of a
+     *    sentence, no scrap without a real word.
      */
-    const val VERSION = 5
+    const val VERSION = 7
 
     /**
      * [inText] says whether a subject appears in the document's own text.
@@ -51,7 +54,7 @@ object TitlePicker {
             .mapNotNull { candidate -> subjectOf(candidate.text)?.let { TitleCandidate(it, candidate.source) } }
             .filter { inText(it.text) }
 
-        val own = tidied.firstOrNull { usable(it.text) && key(it.text) !in boilerplate }
+        val own = tidied.firstOrNull { usable(it.text) && !isStray(it) && key(it.text) !in boilerplate }
         if (own == null) {
             val name = cleanFileName(fileName)
             // A shared course name says more than "DOC-20261127-WA0003".
@@ -128,6 +131,27 @@ object TitlePicker {
         return k.isNotEmpty() && k !in JUNK && !FILE_NAME_ONLY.matches(text.trim()) && !isInstitution(k)
     }
 
+    /**
+     * True for large text on a page that is not a title: a line of code
+     * ("> print (atb)"), a bullet, part of a sentence ("other academic
+     * purpose.") or a scrap with no real word ("M)Zu, us o"). A title
+     * property was typed as a title, so it is not held to this.
+     */
+    private fun isStray(candidate: TitleCandidate): Boolean {
+        if (candidate.source == TitleSource.METADATA) return false
+        val text = candidate.text
+        val words = key(text).split(' ')
+        val startsLow = text.first().isLowerCase()
+        return when {
+            CODE.containsMatchIn(text) || STRAY_START.containsMatchIn(text) -> true
+            startsLow && (text.last() in SENTENCE_END || words.size >= SENTENCE_WORDS) -> true
+            words.size >= SENTENCE_WORDS && NEXT_SENTENCE.containsMatchIn(text) -> true
+            // Only for Latin letters: a word can be one or two characters long in other scripts.
+            text.all { !it.isLetter() || it in LATIN } -> !isGeneric(text) && words.none { w -> w.count(Char::isLetter) >= MIN_TITLE_WORD }
+            else -> false
+        }
+    }
+
     /** "Vellore Institute of Technology Chennai", "Department of CSE": a header, never a title. */
     private fun isInstitution(k: String): Boolean =
         k.split(' ').size <= MAX_INSTITUTION_WORDS && INSTITUTION.any { it in " $k " }
@@ -184,8 +208,25 @@ object TitlePicker {
     private const val UNKNOWN = "\uFFFD"
     private val SPACED_UNKNOWN = Regex("""\s+\uFFFD+\s+""")
 
-    /** Keys of titles tools write when they know nothing. */
-    private val JUNK = setOf("anonymous", "untitled", "unknown")
+    /** Keys of titles that say nothing: placeholders, tool defaults, template labels, closing slides and weekdays. */
+    private val JUNK = setOf(
+        "anonymous", "untitled", "unknown", "photo album", "pptxgenjs presentation",
+        "title of the report", "course code course title", "expt no page no", "thank you",
+        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    )
+
+    /** A prompt, a block, an assignment or a lone label: "> print (x)", "if (a) {", "x <- 3", "loop2:". */
+    private val CODE = Regex("""^>|[{}]|;$|<-|==|^\S+\d:$""")
+    private val STRAY_START = Regex("""^([•▪●]|note\s*:)""", RegexOption.IGNORE_CASE)
+
+    /** A full stop after a real word, with more text after it. "Dr. Rao" and "I.M. Student" do not count. */
+    private val NEXT_SENTENCE = Regex("""\p{Ll}{3,}[.?!]\s+\p{Lu}""")
+    private const val SENTENCE_END = ".?!,;:()"
+    private const val SENTENCE_WORDS = 8
+    private const val MIN_TITLE_WORD = 4
+
+    /** Basic Latin to Latin Extended-B. */
+    private val LATIN = '\u0000'..'\u024F'
 
     private val NON_WORD = Regex("""[^\p{L}\p{M}\p{N}]+""")
     private val SPACES = Regex("""\s+""")

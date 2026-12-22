@@ -12,6 +12,15 @@
         tools:node="remove" />
 
     <!--
+        Requested by WorkManager, for jobs that wait for a network, and by
+        ML Kit's usage logging (removed below). Tidyfox has no such jobs and
+        never looks at the network.
+    -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
+    <!--
         Documents live all over shared storage, outside the media store, so
         Tidyfox asks for all-files access, explained on the onboarding screen.
         Users who refuse can pick folders through the system picker instead,
@@ -78,6 +87,25 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!--
+            ML Kit logs how it is used and would upload that to Google. With
+            no transport backend registered, each event is dropped instead
+            of being stored, and nothing is left to schedule an upload.
+            OCR itself does not depend on any of this.
+        -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
     </application>
 
 </manifest>

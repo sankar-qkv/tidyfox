@@ -143,6 +143,20 @@ class RoomTextIndexTest {
     }
 
     @Test
+    fun beingStoppedAgainAndAgainNeverGivesUpOnAFile() = runTest {
+        files.applyScan(ScanChanges(added = listOf(stamp("/s/big.pdf"))))
+
+        // Android pausing the job (a hot phone) many times over is not the file's fault.
+        repeat(TextIndex.MAX_READ_ATTEMPTS * 3) {
+            val big = file("/s/big.pdf")
+            assertThat(text.claim(big)).isTrue()
+            text.release(big)
+        }
+
+        assertThat(text.nextPending(10).map { it.name }).containsExactly("big.pdf")
+    }
+
+    @Test
     fun savingStoresTextChunksAndTheKeywordIndex() = runTest {
         files.applyScan(ScanChanges(added = listOf(stamp("/s/a.pdf"))))
         val a = file("/s/a.pdf")
@@ -263,6 +277,30 @@ class RoomTextIndexTest {
 
         assertThat(file("/s/a.pdf").indexStatus).isEqualTo(IndexStatus.PENDING)
         // The old text stays on the card until the new one replaces it.
+        assertThat(text.doc(a.id)).isNotNull()
+    }
+
+    @Test
+    fun onlyTheGivenTypesGoBackToTheQueue() = runTest {
+        saved("/s/a.pdf")
+        val deck = saved("/s/b.pptx")
+
+        assertThat(text.requeueOutdated(version = 2, exts = setOf("pptx", "docx"))).isEqualTo(1)
+
+        assertThat(text.nextPending(10).map { it.id }).containsExactly(deck.id)
+    }
+
+    @Test
+    fun aFileThatFailedForGoodStaysFailedWhenTheExtractorChanges() = runTest {
+        val a = saved("/s/a.pdf")
+        text.requeueOutdated(version = 2)
+        text.claim(file("/s/a.pdf"))
+        text.giveUp(file("/s/a.pdf"))
+
+        assertThat(text.requeueOutdated(version = 3)).isEqualTo(0)
+        assertThat(text.requeueInterrupted()).isEqualTo(0)
+        assertThat(text.nextPending(10)).isEmpty()
+        assertThat(file("/s/a.pdf").indexStatus).isEqualTo(IndexStatus.FAILED)
         assertThat(text.doc(a.id)).isNotNull()
     }
 

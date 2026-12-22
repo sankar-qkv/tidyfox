@@ -122,6 +122,24 @@ class DocumentIndexerTest {
     }
 
     @Test
+    fun aNewerOfficeReaderLeavesPdfsAlone() = runTest {
+        val slides = pending("slides.pptx")
+        val pdf = pending("mixed.pdf")
+        for (file in listOf(slides, pdf)) {
+            index.files[file.id] = file.copy(indexStatus = IndexStatus.TEXT)
+            index.docs[file.id] = DocText(
+                pageCount = 1, ocrPages = emptyList(), title = "old", charCount = 3,
+                extractorVersion = DocumentIndexer.EXTRACTOR_VERSION, extractedAt = Instant.EPOCH, extractMillis = 1,
+            )
+        }
+
+        indexer().indexPending()
+
+        assertThat(index.docs.getValue(slides.id).extractorVersion).isEqualTo(DocumentIndexer.OFFICE_VERSION)
+        assertThat(index.docs.getValue(pdf.id).title).isEqualTo("old")
+    }
+
+    @Test
     fun aScannedPdfWaitsForOcrWithItsPagesListed() = runTest {
         val scan = pending("scanned.pdf")
         val mixed = pending("mixed.pdf")
@@ -263,7 +281,10 @@ internal class InMemoryTextIndex : TextIndex {
     }
 
     override suspend fun release(file: FileItem) {
-        if (files[file.id]?.indexStatus == IndexStatus.FAILED) files[file.id] = file.copy(indexStatus = IndexStatus.PENDING)
+        if (files[file.id]?.indexStatus == IndexStatus.FAILED) {
+            files[file.id] = file.copy(indexStatus = IndexStatus.PENDING)
+            attempts[file.id] = ((attempts[file.id] ?: 0) - 1).coerceAtLeast(0)
+        }
     }
 
     override suspend fun save(file: FileItem, doc: DocText, chunks: List<TextChunk>, status: IndexStatus): Boolean {
@@ -279,6 +300,37 @@ internal class InMemoryTextIndex : TextIndex {
         return true
     }
 
+    private fun waitingForOcr() = files.values
+        .filter { it.indexStatus == IndexStatus.NEEDS_OCR && (attempts[it.id] ?: 0) < TextIndex.MAX_READ_ATTEMPTS }
+
+    override suspend fun nextNeedingOcr(limit: Int) = waitingForOcr().sortedByDescending { it.dateModified }.take(limit)
+
+    override suspend fun needingOcrCount() = waitingForOcr().size
+
+    override suspend fun claimOcr(file: FileItem): Boolean {
+        if (files[file.id] != file || file !in waitingForOcr()) return false
+        attempts[file.id] = (attempts[file.id] ?: 0) + 1
+        return true
+    }
+
+    override suspend fun releaseOcr(file: FileItem) {
+        attempts[file.id] = ((attempts[file.id] ?: 0) - 1).coerceAtLeast(0)
+    }
+
+    override suspend fun giveUpOcr(file: FileItem) {
+        attempts[file.id] = TextIndex.MAX_READ_ATTEMPTS
+    }
+
+    override suspend fun saveOcr(file: FileItem, doc: DocText, chunks: List<TextChunk>): Boolean {
+        if (files[file.id] != file) return false
+        files[file.id] = file.copy(indexStatus = IndexStatus.DONE)
+        attempts.remove(file.id)
+        docs[file.id] = doc
+        labels.remove(file.id)
+        this.chunks[file.id] = chunks
+        return true
+    }
+
     override fun observeProgress(): Flow<IndexProgress> = flowOf(IndexProgress(emptyMap()))
     override fun observeIndexed(limit: Int): Flow<List<IndexedDoc>> = flowOf(emptyList())
     override fun observeDocuments(limit: Int): Flow<List<IndexedDoc>> = flowOf(emptyList())
@@ -286,22 +338,30 @@ internal class InMemoryTextIndex : TextIndex {
     override suspend fun doc(fileId: Long) = docs[fileId]
     override suspend fun chunks(fileId: Long) = chunks[fileId].orEmpty()
 
-    override suspend fun requeueOutdated(version: Int): Int {
-        val outdated = docs.filterValues { it.extractorVersion < version }.keys
+    override suspend fun requeueOutdated(version: Int) = requeue { id -> docs.getValue(id).extractorVersion < version }
+
+    override suspend fun requeueOutdated(version: Int, exts: Set<String>) =
+        requeue { id -> docs.getValue(id).extractorVersion < version && files[id]?.ext in exts }
+
+    private fun requeue(outdatedDoc: (Long) -> Boolean): Int {
+        val outdated = docs.keys.filter(outdatedDoc)
             .filter { files[it]?.indexStatus in setOf(IndexStatus.TEXT, IndexStatus.NEEDS_OCR, IndexStatus.DONE) }
-        outdated.forEach { id -> files[id] = files.getValue(id).copy(indexStatus = IndexStatus.PENDING) }
+        outdated.forEach { id ->
+            files[id] = files.getValue(id).copy(indexStatus = IndexStatus.PENDING)
+            attempts.remove(id)
+        }
         return outdated.size
     }
 
     val labels = HashMap<Long, DocLabel>()
 
-    override suspend fun needsLabels() = docs.keys.any { it !in labels }
+    override suspend fun needsLabels() = docs.keys.any { labels[it]?.keyPhrases == null }
 
     override suspend fun labelInputs() = docs.entries.sortedBy { it.key }.map { (id, doc) ->
         LabelInput(id, files.getValue(id).name, doc.pageCount, doc.charCount, doc.titleCandidates)
     }
 
     override suspend fun saveLabels(labels: List<DocLabel>) {
-        labels.forEach { this.labels[it.fileId] = it }
+        labels.forEach { this.labels[it.fileId] = it.copy(keyPhrases = it.keyPhrases ?: this.labels[it.fileId]?.keyPhrases) }
     }
 }

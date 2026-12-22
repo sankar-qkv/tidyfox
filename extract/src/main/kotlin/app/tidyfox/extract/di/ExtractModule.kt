@@ -12,6 +12,8 @@ import app.tidyfox.extract.DocumentSource
 import app.tidyfox.extract.OfficeXmlExtractor
 import app.tidyfox.extract.PdfTextExtractor
 import app.tidyfox.extract.PlainTextExtractor
+import app.tidyfox.extract.ocr.MlKitScanReader
+import app.tidyfox.extract.ocr.OcrIndexer
 import app.tidyfox.extract.work.IndexScheduler
 import app.tidyfox.extract.work.WorkManagerIndexScheduler
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -67,6 +69,15 @@ object ExtractModule {
     }
 
     private const val KEY_LABEL_RULES = "label_rules_version"
+
+    @Provides
+    @Singleton
+    fun provideOcrIndexer(
+        @ApplicationContext context: Context,
+        textIndex: TextIndex,
+        clock: Clock,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): OcrIndexer = OcrIndexer(textIndex, MlKitScanReader(context) { file -> sourceOf(context, file) }, clock, ioDispatcher)
 
     @Provides
     @Singleton

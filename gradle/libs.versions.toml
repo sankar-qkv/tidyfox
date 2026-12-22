@@ -31,6 +31,9 @@ room = "2.8.5"
 coil = "3.7.0"
 # Latest release (Jan 2023). Apache 2.0. Text per page from PDFs.
 pdfboxAndroid = "2.0.27.0"
+# Bundled model: OCR runs on the phone with nothing to download. Proprietary;
+# an F-Droid build would swap in Tesseract.
+mlkitTextRecognition = "16.0.1"
 hilt = "2.61"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
@@ -81,6 +84,7 @@ room-testing = { group = "androidx.room", name = "room-testing", version.ref = "
 
 # Document text
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 
 # Images
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }

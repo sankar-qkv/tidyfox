@@ -78,4 +78,12 @@ class KeyPhrasesTest {
         assertThat(top).contains("recursion")
         assertThat(top).doesNotContain("memoization")
     }
+
+    @Test
+    fun hyphensAndApostrophesJoinWordsButSpacedHyphensSplitThem() {
+        val counts = KeyPhrases.count("Newton's third-order method - Runge kutta-").counts
+
+        assertThat(counts.keys).containsAtLeast("newton's", "third-order", "newton's third-order method", "runge kutta")
+        assertThat(counts.keys).doesNotContain("method runge")
+    }
 }

@@ -24,6 +24,9 @@ interface IndexScheduler {
      * back in the queue, not lost.
      */
     fun readNow()
+
+    /** Reads scanned pages the next time the phone charges; nothing happens if a run is already queued. */
+    fun readScansWhenCharging()
 }
 
 internal class WorkManagerIndexScheduler(private val context: Context) : IndexScheduler {
@@ -47,6 +50,14 @@ internal class WorkManagerIndexScheduler(private val context: Context) : IndexSc
         workManager.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request())
     }
 
+    override fun readScansWhenCharging() {
+        val request = OneTimeWorkRequestBuilder<OcrWorker>()
+            .setConstraints(Constraints.Builder().setRequiresCharging(true).setRequiresBatteryNotLow(true).build())
+            .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_DELAY)
+            .build()
+        workManager.enqueueUniqueWork(OCR_WORK, ExistingWorkPolicy.KEEP, request)
+    }
+
     /**
      * Android stops long jobs when the phone runs hot or the app's background
      * time runs out. The default backoff doubles the wait after every stop,
@@ -59,6 +70,7 @@ internal class WorkManagerIndexScheduler(private val context: Context) : IndexSc
 
     private companion object {
         const val WORK = "text-index"
+        const val OCR_WORK = "ocr"
         val RETRY_DELAY: Duration = Duration.ofMinutes(1)
     }
 }

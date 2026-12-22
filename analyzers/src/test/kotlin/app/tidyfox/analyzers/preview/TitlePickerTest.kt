@@ -41,6 +41,52 @@ class TitlePickerTest {
     }
 
     @Test
+    fun codeSentencesAndScrapsFromThePageAreNoTitle() {
+        val strays = listOf(
+            "> print (atb)", "loop2:", "if (x > 3) { stop() }", "• Write only your number in the box",
+            "other academic purpose.", "programming method would you choose, and why? (3 Marks)",
+            "Note: Students may contact the office for more details.",
+            "Two factories recorded their daily output for ten days. Determine which",
+            "M)Zu, us o", "0 td .Sr J", "Wednesday", "THANK YOU",
+        )
+        for (stray in strays) {
+            val picked = TitlePicker.pick(listOf(TitleCandidate(stray, TitleSource.LARGEST_TEXT)), "Lab notes.pdf")
+            assertThat(picked).isEqualTo(TitleCandidate("Lab notes", TitleSource.FILE_NAME))
+        }
+    }
+
+    @Test
+    fun unusualButRealTitlesFromThePageAreKept() {
+        val real = listOf(
+            "malloc() method", "E-R Model", "Exp 11", "CAT 1", "MATLAB Code:", "Module 6: Software Evolution",
+            "Sample Executive Summary: Sunco I.M. Student The University of Arizona", "മഴ", "数学",
+            "Experiment-3 Applying linear regression to real data; interpreting the coefficients",
+        )
+        for (title in real) {
+            assertThat(TitlePicker.pick(listOf(TitleCandidate(title, TitleSource.LARGEST_TEXT)), "x.pdf").text).isEqualTo(title)
+        }
+    }
+
+    @Test
+    fun aTitlePropertyIsNotHeldToThePageRules() {
+        val property = TitleCandidate("iOS", TitleSource.METADATA)
+
+        assertThat(TitlePicker.pick(listOf(property), "x.pdf")).isEqualTo(property)
+    }
+
+    @Test
+    fun defaultTitlesFromSlideToolsAreNoTitle() {
+        for (default in listOf("Photo Album", "PptxGenJS Presentation")) {
+            val candidates = listOf(
+                TitleCandidate(default, TitleSource.METADATA),
+                TitleCandidate("Fundamentals of Graphs", TitleSource.LARGEST_TEXT),
+            )
+
+            assertThat(TitlePicker.pick(candidates, "x.pdf").text).isEqualTo("Fundamentals of Graphs")
+        }
+    }
+
+    @Test
     fun withNothingUsableTheCleanedFileNameIsTheTitle() {
         assertThat(TitlePicker.pick(emptyList(), "DBMS_unit_3_notes (1).pdf"))
             .isEqualTo(TitleCandidate("DBMS unit 3 notes", TitleSource.FILE_NAME))

@@ -69,7 +69,7 @@ class DocumentLabelerTest {
 
         labeler.labelAll()
 
-        val phrases = index.labels.getValue(1).keyPhrases
+        val phrases = index.labels.getValue(1).keyPhrases!!
         assertThat(phrases.first()).isEqualTo("functional dependency")
         assertThat(phrases.take(2)).doesNotContain("university notes")
     }
@@ -93,11 +93,38 @@ class DocumentLabelerTest {
     }
 
     @Test
-    fun stoppingMidwaySavesNothing() = runTest {
+    fun newerTitleRulesKeepTheKeyPhrases() = runTest {
+        library()
+        labeler.labelAll()
+        val before = index.labels.getValue(1).keyPhrases
+        rules.stored = TitlePicker.VERSION - 1
+
+        labeler.labelIfNeeded()
+
+        assertThat(before).isNotEmpty()
+        assertThat(index.labels.getValue(1).keyPhrases).isEqualTo(before)
+    }
+
+    @Test
+    fun stoppedDuringKeyPhrasesTheTitlesAreAlreadySaved() = runTest {
         library()
         var calls = 0
 
-        assertThat(labeler.labelAll(shouldStop = { calls++ >= 2 })).isEqualTo(0)
+        assertThat(labeler.labelAll(shouldStop = { calls++ >= 4 })).isEqualTo(0)
+
+        assertThat(index.labels.getValue(2).title).isEqualTo("Process Synchronisation")
+        assertThat(index.labels.getValue(2).keyPhrases).isNull()
+        assertThat(index.needsLabels()).isTrue() // the next run picks the key phrases
+        assertThat(labeler.labelIfNeeded()).isEqualTo(3)
+        assertThat(index.labels.getValue(2).keyPhrases).isNotEmpty()
+    }
+
+    @Test
+    fun stoppedDuringTitlesNothingIsSaved() = runTest {
+        library()
+        var calls = 0
+
+        assertThat(labeler.labelAll(shouldStop = { calls++ >= 1 })).isEqualTo(0)
         assertThat(index.labels).isEmpty()
     }
 }

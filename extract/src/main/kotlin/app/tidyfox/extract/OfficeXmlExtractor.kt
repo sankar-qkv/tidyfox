@@ -19,6 +19,9 @@ import java.util.zip.ZipInputStream
  *   Title candidates: the document properties' title, then the first
  *   paragraph in the "Title" style.
  *
+ * Pages with almost no text but a picture (screenshots, photographed notes)
+ * are marked for OCR; [pictures] says which pictures belong to which page.
+ *
  * Only the XML parts are unpacked, each capped at [MAX_PART_BYTES], so a zip
  * bomb or a deck full of video cannot exhaust memory.
  */
@@ -26,7 +29,21 @@ internal class OfficeXmlExtractor : Extractor {
 
     override fun supports(ext: String) = ext.lowercase() in setOf("pptx", "docx")
 
-    override fun extract(source: DocumentSource): Extracted {
+    override fun extract(source: DocumentSource): Extracted = read(source).let { office ->
+        office.extracted.copy(
+            needsOcrPages = office.extracted.pages.indices
+                .filter { office.pictures[it].isNotEmpty() && PdfTextExtractor.looksScanned(office.extracted.pages[it]) }
+                .map { it + 1 },
+        )
+    }
+
+    /** The zip paths of the pictures on each page, in document order. Only kinds Android can decode. */
+    fun pictures(source: DocumentSource): List<List<String>> = read(source).pictures
+
+    /** [pictures] has one entry per page of [extracted]. */
+    private class Office(val extracted: Extracted, val pictures: List<List<String>>)
+
+    private fun read(source: DocumentSource): Office {
         val parts = readParts(source)
         return when {
             "word/document.xml" in parts -> docx(parts)
@@ -56,6 +73,7 @@ internal class OfficeXmlExtractor : Extractor {
     }
 
     private fun wanted(name: String) = name == "word/document.xml" ||
+        name == "word/_rels/document.xml.rels" ||
         name == "docProps/core.xml" ||
         name == "ppt/presentation.xml" ||
         name == "ppt/_rels/presentation.xml.rels" ||
@@ -65,16 +83,19 @@ internal class OfficeXmlExtractor : Extractor {
 
     // ---- PPTX ------------------------------------------------------------
 
-    private fun pptx(parts: Map<String, ByteArray>): Extracted {
+    private fun pptx(parts: Map<String, ByteArray>): Office {
         val slides = slideOrder(parts)
         var title: String? = null
+        val pictures = ArrayList<List<String>>()
         val pages = slides.map { slidePath ->
             val slide = readShapes(parts.getValue(slidePath))
+            pictures += picturePaths(slide.pictureIds, slideRelationships(slidePath, parts))
             if (title == null) title = slide.title
             val notes = notesFor(slidePath, parts)?.let { readShapes(it).bodyText }
             listOfNotNull(slide.allText.ifBlank { null }, notes?.ifBlank { null }).joinToString("\n\n")
         }
-        return Extracted(pages = pages, titleCandidates = candidates(coreTitle(parts) to TitleSource.METADATA, title to TitleSource.FIRST_SLIDE))
+        val titles = candidates(coreTitle(parts) to TitleSource.METADATA, title to TitleSource.FIRST_SLIDE)
+        return Office(Extracted(pages = pages, titleCandidates = titles), pictures)
     }
 
     /** Slide part paths in presentation order; falls back to file numbering if the list is missing. */
@@ -91,13 +112,16 @@ internal class OfficeXmlExtractor : Extractor {
     }
 
     private fun notesFor(slidePath: String, parts: Map<String, ByteArray>): ByteArray? {
-        val relsPath = slidePath.replaceAfterLast('/', "_rels/" + slidePath.substringAfterLast('/') + ".rels")
-        val rels = parts[relsPath]?.let { relationships(it, base = slidePath.substringBeforeLast('/') + "/") } ?: return null
-        val notes = rels.values.firstOrNull { it.type.endsWith("/notesSlide") } ?: return null
+        val notes = slideRelationships(slidePath, parts).values.firstOrNull { it.type.endsWith("/notesSlide") } ?: return null
         return parts[notes.target]
     }
 
-    private class Shapes(val allText: String, val bodyText: String, val title: String?)
+    private fun slideRelationships(slidePath: String, parts: Map<String, ByteArray>): Map<String, Relationship> {
+        val relsPath = slidePath.replaceAfterLast('/', "_rels/" + slidePath.substringAfterLast('/') + ".rels")
+        return parts[relsPath]?.let { relationships(it, base = slidePath.substringBeforeLast('/') + "/") }.orEmpty()
+    }
+
+    private class Shapes(val allText: String, val bodyText: String, val title: String?, val pictureIds: List<String>)
 
     /**
      * Text of every shape on a slide (or notes page). Text in fields (slide
@@ -108,6 +132,7 @@ internal class OfficeXmlExtractor : Extractor {
         val all = StringBuilder()
         val body = StringBuilder()
         var title: String? = null
+        val pictureIds = ArrayList<String>()
         val shape = StringBuilder()
         var placeholder: String? = null
         var inShape = false
@@ -125,6 +150,7 @@ internal class OfficeXmlExtractor : Extractor {
                     "fld" -> fieldDepth++
                     "t" -> inText = fieldDepth == 0
                     "br" -> shape.append('\n')
+                    "blip" -> attribute(p, "embed")?.let(pictureIds::add)
                 }
                 XmlPullParser.TEXT -> if (inText) shape.append(p.text)
                 XmlPullParser.END_TAG -> when (p.name) {
@@ -143,14 +169,16 @@ internal class OfficeXmlExtractor : Extractor {
                 }
             }
         }
-        return Shapes(all.toString().trim(), body.toString().trim(), title)
+        return Shapes(all.toString().trim(), body.toString().trim(), title, pictureIds)
     }
 
     // ---- DOCX ------------------------------------------------------------
 
-    private fun docx(parts: Map<String, ByteArray>): Extracted {
+    private fun docx(parts: Map<String, ByteArray>): Office {
         val pages = ArrayList<String>()
         val page = StringBuilder()
+        val pictureIds = ArrayList<List<String>>()
+        var onThisPage = ArrayList<String>()
         // A stack, because a text box holds paragraphs inside a paragraph.
         val paragraphs = ArrayDeque<Paragraph>()
         var styledTitle: String? = null
@@ -158,6 +186,8 @@ internal class OfficeXmlExtractor : Extractor {
         fun newPage() {
             pages += page.toString()
             page.setLength(0)
+            pictureIds += onThisPage
+            onThisPage = ArrayList()
         }
         fun flushCurrent() {
             paragraphs.lastOrNull()?.let { page.append(it.text); it.text.setLength(0) }
@@ -171,6 +201,7 @@ internal class OfficeXmlExtractor : Extractor {
                     "t" -> inText = true
                     "tab" -> current?.append('\t')
                     "cr" -> current?.append('\n')
+                    "blip" -> attribute(p, "embed")?.let { onThisPage += it }
                     "br" -> if (attribute(p, "type") == "page") {
                         flushCurrent()
                         page.append('\n')
@@ -178,7 +209,7 @@ internal class OfficeXmlExtractor : Extractor {
                     } else {
                         current?.append('\n')
                     }
-                    "lastRenderedPageBreak" -> if (page.isNotBlank() || current?.isNotBlank() == true) {
+                    "lastRenderedPageBreak" -> if (page.isNotBlank() || current?.isNotBlank() == true || onThisPage.isNotEmpty()) {
                         flushCurrent()
                         newPage()
                     }
@@ -195,8 +226,13 @@ internal class OfficeXmlExtractor : Extractor {
         }
         newPage()
         // A trailing break leaves an empty last page; it is not a page a reader would count.
-        while (pages.size > 1 && pages.last().isBlank()) pages.removeAt(pages.lastIndex)
-        return Extracted(pages = pages, titleCandidates = candidates(coreTitle(parts) to TitleSource.METADATA, styledTitle to TitleSource.HEADING))
+        while (pages.size > 1 && pages.last().isBlank() && pictureIds.last().isEmpty()) {
+            pages.removeAt(pages.lastIndex)
+            pictureIds.removeAt(pictureIds.lastIndex)
+        }
+        val rels = parts["word/_rels/document.xml.rels"]?.let { relationships(it, base = "word/") }.orEmpty()
+        val titles = candidates(coreTitle(parts) to TitleSource.METADATA, styledTitle to TitleSource.HEADING)
+        return Office(Extracted(pages = pages, titleCandidates = titles), pictureIds.map { picturePaths(it, rels) })
     }
 
     private class Paragraph(val text: StringBuilder = StringBuilder(), var style: String? = null)
@@ -216,6 +252,9 @@ internal class OfficeXmlExtractor : Extractor {
         }
         return title.toString().ifBlank { null }
     }
+
+    private fun picturePaths(ids: List<String>, rels: Map<String, Relationship>): List<String> =
+        ids.mapNotNull { rels[it]?.target }.filter { it.substringAfterLast('.').lowercase() in PICTURE_TYPES }.distinct()
 
     private class Relationship(val target: String, val type: String)
 
@@ -271,6 +310,9 @@ internal class OfficeXmlExtractor : Extractor {
         const val MAX_PART_BYTES = 32 * 1024 * 1024
         const val MAX_TOTAL_BYTES = 128L * 1024 * 1024
         private val SLIDE_FILE = Regex("""^ppt/slides/slide(\d+)\.xml$""")
+
+        /** Not EMF or WMF: Windows drawings Android cannot decode. */
+        private val PICTURE_TYPES = setOf("png", "jpg", "jpeg", "webp", "bmp", "gif")
         private val TITLE_PLACEHOLDERS = setOf("title", "ctrTitle")
 
         /** "slides/slide1.xml" against "ppt/" is "ppt/slides/slide1.xml"; "../notesSlides/n.xml" climbs up; "/ppt/x" is absolute. */
