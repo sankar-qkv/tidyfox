@@ -6,6 +6,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.tidyfox.core.db.file.FileDao
+import app.tidyfox.core.db.index.SearchDao
 import app.tidyfox.core.db.index.TextDao
 import app.tidyfox.core.db.file.FileEntity
 import app.tidyfox.core.db.group.FileGroupEntity
@@ -72,6 +73,8 @@ internal abstract class TidyfoxDatabase : RoomDatabase() {
     abstract fun fileDao(): FileDao
 
     abstract fun textDao(): TextDao
+
+    abstract fun searchDao(): SearchDao
 
     companion object {
         const val FILE_NAME = "tidyfox.db"

@@ -7,6 +7,8 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import app.tidyfox.core.common.ChargingJobIds
+import app.tidyfox.core.common.runWhenCharging
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -50,13 +52,7 @@ internal class WorkManagerIndexScheduler(private val context: Context) : IndexSc
         workManager.enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request())
     }
 
-    override fun readScansWhenCharging() {
-        val request = OneTimeWorkRequestBuilder<OcrWorker>()
-            .setConstraints(Constraints.Builder().setRequiresCharging(true).setRequiresBatteryNotLow(true).build())
-            .setBackoffCriteria(BackoffPolicy.LINEAR, RETRY_DELAY)
-            .build()
-        workManager.enqueueUniqueWork(OCR_WORK, ExistingWorkPolicy.KEEP, request)
-    }
+    override fun readScansWhenCharging() = context.runWhenCharging(ChargingJobIds.READ_SCANS, ScanJobService::class.java)
 
     /**
      * Android stops long jobs when the phone runs hot or the app's background
@@ -70,7 +66,6 @@ internal class WorkManagerIndexScheduler(private val context: Context) : IndexSc
 
     private companion object {
         const val WORK = "text-index"
-        const val OCR_WORK = "ocr"
         val RETRY_DELAY: Duration = Duration.ofMinutes(1)
     }
 }

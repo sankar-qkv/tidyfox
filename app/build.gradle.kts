@@ -13,11 +13,18 @@ android {
         applicationId = "app.tidyfox"
         versionCode = 1
         versionName = "0.1.0"
+        // The search engine is native code. Every phone with Android 11 or later runs one of these.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
 
     // BuildConfig.DEBUG shows the text-index debug screen in debug builds only.
     buildFeatures {
         buildConfig = true
+    }
+
+    // Stored uncompressed, so the search model is mapped from the APK instead of copied out of it.
+    androidResources {
+        noCompress += "onnx"
     }
 
     buildTypes {
@@ -44,6 +51,7 @@ dependencies {
     implementation(projects.core.db)
     implementation(projects.scanner)
     implementation(projects.extract)
+    implementation(projects.index)
     // v1.1 photo module, kept compiling and tested but not wired into the v1.0 screens.
     implementation(projects.photos)
     implementation(projects.analyzers)

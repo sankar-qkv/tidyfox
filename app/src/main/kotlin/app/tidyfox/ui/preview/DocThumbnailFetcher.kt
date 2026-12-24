@@ -14,8 +14,8 @@ import coil3.size.pxOrElse
 import kotlinx.coroutines.runInterruptible
 import java.util.concurrent.ConcurrentHashMap
 
-/** What to load: a document's first-page picture. */
-data class DocThumbnail(val file: FileItem)
+/** What to load: a document's first-page picture, or one [page] of a PDF at full width. */
+data class DocThumbnail(val file: FileItem, val page: Int? = null)
 
 /**
  * Loads [DocThumbnail]s through [DocumentThumbnails]. Pictures live only in
@@ -27,14 +27,15 @@ data class DocThumbnail(val file: FileItem)
 internal class DocThumbnailFetcher(
     private val thumbnails: DocumentThumbnails,
     private val missing: MutableSet<String>,
-    private val file: FileItem,
+    private val data: DocThumbnail,
     private val widthPx: Int,
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult = runInterruptible {
-        val key = keyOf(file)
+        val key = keyOf(data)
         if (key in missing) throw NoThumbnailException()
-        val bitmap = thumbnails.render(file, widthPx)
+        val page = data.page
+        val bitmap = if (page == null) thumbnails.render(data.file, widthPx) else thumbnails.renderPage(data.file, page, widthPx)
         if (bitmap == null) {
             missing += key
             throw NoThumbnailException()
@@ -50,25 +51,26 @@ internal class DocThumbnailFetcher(
 
         override fun create(data: DocThumbnail, options: Options, imageLoader: ImageLoader): Fetcher {
             val width = options.size.width.pxOrElse { DEFAULT_PX }
-            return DocThumbnailFetcher(thumbnails, missing, data.file, bucket(width))
+            return DocThumbnailFetcher(thumbnails, missing, data, bucket(width))
         }
     }
 
     /** Memory-cache key: the same file at the same size and version is the same picture. */
     class Key : Keyer<DocThumbnail> {
-        override fun key(data: DocThumbnail, options: Options): String = "doc-thumb:" + keyOf(data.file)
+        override fun key(data: DocThumbnail, options: Options): String = "doc-thumb:" + keyOf(data)
     }
 
     private companion object {
         const val DEFAULT_PX = 320
 
-        fun keyOf(file: FileItem) = "${file.id}:${file.sizeBytes}:${file.dateModified.epochSecond}"
+        fun keyOf(data: DocThumbnail) = with(data.file) { "$id:$sizeBytes:${dateModified.epochSecond}:${data.page ?: "card"}" }
 
         /** A few fixed widths, so list and detail views do not each draw their own size. */
         fun bucket(px: Int): Int = when {
             px <= 240 -> 240
             px <= 480 -> 480
-            else -> 960
+            px <= 960 -> 960
+            else -> 1440
         }
     }
 }

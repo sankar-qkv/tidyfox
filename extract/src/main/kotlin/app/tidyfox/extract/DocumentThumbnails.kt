@@ -15,7 +15,8 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 /**
- * A small picture of a document's first page, for preview cards. Read-only,
+ * A small picture of a document's first page, for preview cards, and any PDF
+ * page for search results. Read-only,
  * like the extractors.
  *
  * - PDF: page 1 drawn by Android's own PdfRenderer.
@@ -31,7 +32,7 @@ class DocumentThumbnails internal constructor(private val context: Context) {
     /** Null when the file has no picture to show or cannot be read. */
     fun render(file: FileItem, widthPx: Int): Bitmap? = try {
         when (file.ext.lowercase()) {
-            "pdf" -> pdfFirstPage(file, widthPx)
+            "pdf" -> pdfPage(file, 1, widthPx.coerceIn(MIN_PX, MAX_PX))
             "pptx", "docx" -> officePreview(file, widthPx)
             else -> null
         }
@@ -42,11 +43,19 @@ class DocumentThumbnails internal constructor(private val context: Context) {
         null
     }
 
-    private fun pdfFirstPage(file: FileItem, widthPx: Int): Bitmap? = openDescriptor(file).use { descriptor ->
+    /** One 1-based page of a PDF; null for other types, which Android cannot draw. */
+    fun renderPage(file: FileItem, page: Int, widthPx: Int): Bitmap? = try {
+        if (file.ext.lowercase() == "pdf") pdfPage(file, page, widthPx.coerceIn(MIN_PX, MAX_PX)) else null
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
+    private fun pdfPage(file: FileItem, number: Int, width: Int): Bitmap? = openDescriptor(file).use { descriptor ->
         PdfRenderer(descriptor).use { renderer ->
-            if (renderer.pageCount == 0) return null
-            renderer.openPage(0).use { page ->
-                val width = widthPx.coerceIn(MIN_PX, MAX_PX)
+            if (number !in 1..renderer.pageCount) return null
+            renderer.openPage(number - 1).use { page ->
                 // Very tall pages (receipts, posters) are cut at twice the width rather than squeezed.
                 val height = (width.toLong() * page.height / page.width.coerceAtLeast(1)).toInt().coerceIn(1, width * 2)
                 val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

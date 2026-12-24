@@ -18,8 +18,9 @@ Tidyfox is an Android app that tidies up the documents piling up on your phone: 
 - Pick files by hand, then archive them into a verified zip or move them to Tidyfox's trash. Every batch can be undone from Trash and archive.
 - Reads the text of PDFs, slides, Word files and notes in the background, page by page, and reads scanned pages and pictures of text with on-device OCR while the phone charges. A read cut short by the system is retried.
 - Preview cards for every document: a picture of the first page, a title, the page count and five key phrases, without opening the file. Titles come from the document itself (its title property, the largest text on the first page, the first slide, a heading), skip headers that many files share, and add the subject to generic ones like "Module 3". Open the file in your viewer app or show it in its folder from there.
+- Search by word, by meaning and by file name at once. Each result shows the page that matched with the words highlighted, and opens at that page. Word and name search work right away; search by meaning is prepared while the phone charges.
 
-Search, grouping and suggestions come next.
+Grouping and suggestions come next.
 
 ## Why all-files access?
 
@@ -33,6 +34,10 @@ Requires JDK 21 or newer (developed with 25) and the Android SDK (compileSdk 37)
 ./gradlew test assembleDebug
 ```
 
+The first build downloads the search model (about 120 MB) and checks it against a pinned SHA-256. The app itself never downloads anything.
+
 ## License
 
 GPL-3.0. See [LICENSE](LICENSE).
+
+Search by meaning uses [multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) and [ONNX Runtime](https://github.com/microsoft/onnxruntime), both under the MIT licence.

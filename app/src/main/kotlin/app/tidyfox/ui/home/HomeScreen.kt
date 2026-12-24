@@ -56,13 +56,14 @@ fun HomeRoute(
     onTrashClick: () -> Unit,
     onDocumentsClick: () -> Unit,
     onFileClick: (Long) -> Unit,
+    onSearchClick: () -> Unit,
     onTextIndexClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick,
-        onDocumentsClick, onFileClick, onTextIndexClick,
+        onDocumentsClick, onFileClick, onSearchClick, onTextIndexClick,
     )
 }
 
@@ -77,6 +78,7 @@ fun HomeScreen(
     onTrashClick: () -> Unit,
     onDocumentsClick: () -> Unit = {},
     onFileClick: (Long) -> Unit = {},
+    onSearchClick: () -> Unit = {},
     /** Debug builds pass this to show the text-index screen; null hides it. */
     onTextIndexClick: (() -> Unit)? = null,
 ) {
@@ -87,6 +89,9 @@ fun HomeScreen(
                 actions = {
                     if (onTextIndexClick != null) {
                         TextButton(onClick = onTextIndexClick) { Text(stringResource(R.string.text_index_open)) }
+                    }
+                    IconButton(onClick = onSearchClick) {
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search_title))
                     }
                     IconButton(onClick = onTrashClick) {
                         Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.history_title))

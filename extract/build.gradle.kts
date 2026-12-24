@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.db)
     implementation(projects.analyzers)
+    implementation(projects.index)
     implementation(libs.androidx.core.ktx)
     implementation(libs.pdfbox.android)
     implementation(libs.mlkit.text.recognition)

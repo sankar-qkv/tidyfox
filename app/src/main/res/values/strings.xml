@@ -202,4 +202,22 @@
     <string name="title_check_row">From the %1$s · %2$s</string>
     <string name="title_check_right">Right</string>
     <string name="title_check_wrong">Wrong</string>
+
+    <string name="search_title">Search</string>
+    <string name="search_hint">Words, or what it is about</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_intro">Search inside your documents. Type words you remember, or describe what the page is about.</string>
+    <string name="search_nothing">No document matches “%1$s”.</string>
+    <string name="search_failed">Search did not work this time. Try again.</string>
+    <string name="search_preparing">Search by meaning covers %1$d%% of your documents so far. Tidyfox prepares the rest while the phone charges.</string>
+    <string name="search_page">Page %1$d</string>
+    <string name="search_slide">Slide %1$d</string>
+    <plurals name="search_copies">
+        <item quantity="one">%1$d more copy</item>
+        <item quantity="other">%1$d more copies</item>
+    </plurals>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="slide_of">Slide %1$d of %2$d</string>
+    <string name="page_no_text">Tidyfox found no text on this page.</string>
+    <string name="page_picture">Page %1$d of the document</string>
 </resources>

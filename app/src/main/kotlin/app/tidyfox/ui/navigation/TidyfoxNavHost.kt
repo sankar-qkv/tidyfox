@@ -10,6 +10,8 @@ import app.tidyfox.ui.file.FileRoute
 import app.tidyfox.ui.files.PickFilesRoute
 import app.tidyfox.ui.home.HomeRoute
 import app.tidyfox.ui.review.ReviewRoute
+import app.tidyfox.ui.search.PageRoute
+import app.tidyfox.ui.search.SearchRoute
 import app.tidyfox.ui.textindex.TextDetailRoute
 import app.tidyfox.ui.textindex.TextIndexRoute
 import app.tidyfox.ui.titlecheck.TitleCheckRoute
@@ -31,6 +33,11 @@ sealed interface Destination {
 
     /** One file's card in full. */
     @Serializable data class File(val fileId: Long) : Destination
+
+    @Serializable data object Search : Destination
+
+    /** One file at the page a search found. */
+    @Serializable data class Page(val fileId: Long, val page: Int, val query: String) : Destination
 
     /** Debug builds only: what the indexing job read. */
     @Serializable data object TextIndex : Destination
@@ -54,6 +61,7 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
                 onTrashClick = { nav.navigate(Destination.Trash) },
                 onDocumentsClick = { nav.navigate(Destination.Documents) },
                 onFileClick = { nav.navigate(Destination.File(it)) },
+                onSearchClick = { nav.navigate(Destination.Search) },
                 onTextIndexClick = if (BuildConfig.DEBUG) ({ nav.navigate(Destination.TextIndex) }) else null,
             )
         }
@@ -87,6 +95,17 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
         }
         composable<Destination.File> {
             FileRoute(onBack = { nav.popBackStack() })
+        }
+        composable<Destination.Search> {
+            SearchRoute(
+                onBack = { nav.popBackStack() },
+                onResultClick = { fileId, page, query ->
+                    nav.navigate(if (page == null) Destination.File(fileId) else Destination.Page(fileId, page, query))
+                },
+            )
+        }
+        composable<Destination.Page> {
+            PageRoute(onBack = { nav.popBackStack() })
         }
         composable<Destination.TitleCheck> {
             TitleCheckRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })

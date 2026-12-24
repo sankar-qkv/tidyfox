@@ -1,0 +1,45 @@
+package app.tidyfox.index.di
+
+import android.content.Context
+import app.tidyfox.core.common.IoDispatcher
+import app.tidyfox.core.db.SearchIndex
+import app.tidyfox.core.db.TextIndex
+import app.tidyfox.index.DocumentSearch
+import app.tidyfox.index.E5Embedder
+import app.tidyfox.index.VectorBuilder
+import app.tidyfox.index.work.VectorScheduler
+import app.tidyfox.index.work.JobVectorScheduler
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object IndexModule {
+
+    /** Search and the background job each load the model themselves, so closing one never stops the other. */
+    @Provides
+    @Singleton
+    fun provideDocumentSearch(
+        @ApplicationContext context: Context,
+        searchIndex: SearchIndex,
+        textIndex: TextIndex,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ): DocumentSearch = DocumentSearch(searchIndex, textIndex.observeDocuments(MAX_FILES), E5Embedder(context, E5Embedder.FOREGROUND_THREADS), dispatcher)
+
+    @Provides
+    fun provideVectorBuilder(
+        @ApplicationContext context: Context,
+        searchIndex: SearchIndex,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ): VectorBuilder = VectorBuilder(searchIndex, E5Embedder(context, E5Embedder.BACKGROUND_THREADS), dispatcher)
+
+    @Provides
+    fun provideVectorScheduler(@ApplicationContext context: Context): VectorScheduler = JobVectorScheduler(context)
+
+    private const val MAX_FILES = 20_000
+}
