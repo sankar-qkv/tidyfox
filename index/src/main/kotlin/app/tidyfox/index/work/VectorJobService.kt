@@ -5,6 +5,7 @@ import android.os.PowerManager
 import app.tidyfox.core.common.ChargingJobIds
 import app.tidyfox.core.common.ChargingJobService
 import app.tidyfox.core.common.runWhenCharging
+import app.tidyfox.index.LibraryGrouper
 import app.tidyfox.index.VectorBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -29,6 +30,7 @@ internal class JobVectorScheduler(private val context: Context) : VectorSchedule
 internal class VectorJobService : ChargingJobService() {
 
     @Inject lateinit var builder: VectorBuilder
+    @Inject lateinit var grouper: LibraryGrouper
 
     override suspend fun work(shouldStop: () -> Boolean) {
         val power = getSystemService(PowerManager::class.java)
@@ -36,6 +38,7 @@ internal class VectorJobService : ChargingJobService() {
             shouldStop = shouldStop,
             rest = { if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_LIGHT) delay(REST_WHEN_WARM) },
         )
+        if (!shouldStop()) grouper.groupIfNeeded(shouldStop)
     }
 
     private companion object {

@@ -3,8 +3,10 @@ package app.tidyfox.extract.di
 import android.content.Context
 import android.net.Uri
 import app.tidyfox.core.common.IoDispatcher
+import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.file.FileItem
+import app.tidyfox.extract.ContentHasher
 import app.tidyfox.extract.DocumentIndexer
 import app.tidyfox.extract.DocumentLabeler
 import app.tidyfox.extract.DocumentThumbnails
@@ -78,6 +80,13 @@ object ExtractModule {
         clock: Clock,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): OcrIndexer = OcrIndexer(textIndex, MlKitScanReader(context) { file -> sourceOf(context, file) }, clock, ioDispatcher)
+
+    @Provides
+    fun provideContentHasher(
+        @ApplicationContext context: Context,
+        groups: GroupIndex,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): ContentHasher = ContentHasher(groups, { file -> sourceOf(context, file) }, ioDispatcher)
 
     @Provides
     @Singleton

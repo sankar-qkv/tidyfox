@@ -39,6 +39,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidyfox.R
 import app.tidyfox.actions.FileBatchResult
+import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
 import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileRow
@@ -133,7 +134,7 @@ private fun Reviewing(
             items(state.items, key = { it.id }) { file ->
                 FileRow(
                     file = file,
-                    detail = stringResource(R.string.review_reason_line, stringResource(R.string.reason_picked_by_hand), folderLabel(file.folder)),
+                    detail = stringResource(R.string.review_reason_line, reasonLabel(state.reasons[file.id]), folderLabel(file.folder)),
                     checked = file.id in state.ticked,
                     onCheckedChange = { onToggle(file.id) },
                 )
@@ -215,6 +216,15 @@ private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun reasonLabel(reason: ActionReason?): String = stringResource(
+    when (reason) {
+        ActionReason.COPY -> R.string.reason_copy
+        ActionReason.OLD_SUBJECT -> R.string.reason_old_subject
+        ActionReason.PICKED_BY_HAND, null -> R.string.reason_picked_by_hand
+    },
+)
 
 @Composable
 private fun doneTitle(result: FileBatchResult): String = when (result.type) {

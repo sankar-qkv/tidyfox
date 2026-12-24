@@ -55,6 +55,8 @@ data class FilePlan(
     val operation: FileOperation,
     val items: List<PlannedFile>,
     val keepGroups: List<FileKeepGroup> = emptyList(),
+    /** What the files have in common, such as a subject's name; review suggests it for the zip. */
+    val title: String? = null,
 ) {
     val fileCount: Int get() = items.size
 

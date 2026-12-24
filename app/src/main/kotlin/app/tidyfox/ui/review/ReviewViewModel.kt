@@ -11,6 +11,7 @@ import app.tidyfox.actions.FileOperation
 import app.tidyfox.actions.FilePlan
 import app.tidyfox.actions.FileSafetyViolation
 import app.tidyfox.core.common.StorageRoots
+import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.scanner.work.FileScanScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,7 @@ sealed interface ReviewUiState {
 
     data class Reviewing(
         val items: List<FileItem>,
+        val reasons: Map<Long, ActionReason>,
         val ticked: Set<Long>,
         val operation: ReviewOperation,
         val zipName: String,
@@ -78,10 +80,18 @@ class ReviewViewModel @Inject constructor(
     private fun initialState(today: LocalDate): ReviewUiState {
         val plan = draft ?: return ReviewUiState.Expired
         val ticked = savedState.get<LongArray>(KEY_TICKED)?.toSet() ?: plan.ids
-        val operation = savedState.get<String>(KEY_OPERATION)?.let(ReviewOperation::valueOf) ?: ReviewOperation.ARCHIVE
-        val zipName = savedState.get<String>(KEY_ZIP) ?: freeZipName("Tidyfox $today")
-        return ReviewUiState.Reviewing(plan.items.map { it.file }, ticked, operation, zipName, ARCHIVE_FOLDER)
+        val operation = savedState.get<String>(KEY_OPERATION)?.let(ReviewOperation::valueOf) ?: suggestedOperation(plan)
+        val zipName = savedState.get<String>(KEY_ZIP) ?: freeZipName(plan.title?.let(::asFileName) ?: "Tidyfox $today")
+        return ReviewUiState.Reviewing(plan.items.map { it.file }, plan.items.associate { it.file.id to it.reason }, ticked, operation, zipName, ARCHIVE_FOLDER)
     }
+
+    /** Another file still holds a copy's text, so there is nothing to keep in a zip. */
+    private fun suggestedOperation(plan: FilePlan): ReviewOperation =
+        if (plan.items.all { it.reason == ActionReason.COPY }) ReviewOperation.TRASH else ReviewOperation.ARCHIVE
+
+    /** A subject's name without the characters a file name cannot have. */
+    private fun asFileName(title: String): String? =
+        title.replace(Regex("""[\\/:*?"<>|·\s]+"""), " ").trim().trimStart('.').take(MAX_ZIP_NAME).trim().ifEmpty { null }
 
     fun toggle(id: Long) = updateReviewing {
         val ticked = if (id in it.ticked) it.ticked - id else it.ticked + id
@@ -152,6 +162,7 @@ class ReviewViewModel @Inject constructor(
     internal companion object {
         const val KEY_PLAN_ID = "planId"
         const val ARCHIVE_FOLDER = "Archive"
+        private const val MAX_ZIP_NAME = 60
         private const val KEY_TICKED = "ticked"
         private const val KEY_OPERATION = "operation"
         private const val KEY_ZIP = "zip_name"

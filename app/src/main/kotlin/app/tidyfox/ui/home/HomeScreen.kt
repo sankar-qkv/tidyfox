@@ -57,13 +57,16 @@ fun HomeRoute(
     onDocumentsClick: () -> Unit,
     onFileClick: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    onSubjectsClick: () -> Unit,
+    onCopiesClick: () -> Unit,
+    onOldClick: () -> Unit,
     onTextIndexClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick,
-        onDocumentsClick, onFileClick, onSearchClick, onTextIndexClick,
+        onDocumentsClick, onFileClick, onSearchClick, onSubjectsClick, onCopiesClick, onOldClick, onTextIndexClick,
     )
 }
 
@@ -79,6 +82,9 @@ fun HomeScreen(
     onDocumentsClick: () -> Unit = {},
     onFileClick: (Long) -> Unit = {},
     onSearchClick: () -> Unit = {},
+    onSubjectsClick: () -> Unit = {},
+    onCopiesClick: () -> Unit = {},
+    onOldClick: () -> Unit = {},
     /** Debug builds pass this to show the text-index screen; null hides it. */
     onTextIndexClick: (() -> Unit)? = null,
 ) {
@@ -112,10 +118,48 @@ fun HomeScreen(
             }
             item { SummaryCard(state) }
             if (state.fileCount > 0) {
-                item { DocumentsCard(onDocumentsClick) }
+                item {
+                    LinkCard(
+                        stringResource(R.string.home_documents_title), stringResource(R.string.home_documents_body),
+                        stringResource(R.string.home_documents_button), onDocumentsClick,
+                    )
+                }
+            }
+            val groups = state.groups
+            if (groups.subjectCount > 0) {
+                item {
+                    LinkCard(
+                        stringResource(R.string.subjects_title),
+                        pluralStringResource(R.plurals.home_subjects_body, groups.subjectCount, groups.subjectCount),
+                        stringResource(R.string.home_subjects_button), onSubjectsClick,
+                    )
+                }
+            }
+            if (groups.copyCount > 0) {
+                item {
+                    LinkCard(
+                        stringResource(R.string.copies_title),
+                        pluralStringResource(R.plurals.home_copies_body, groups.copyCount, groups.copyCount, fileSize(groups.copyBytes)),
+                        stringResource(R.string.home_copies_button), onCopiesClick,
+                    )
+                }
+            }
+            if (groups.oldCount > 0) {
+                item {
+                    LinkCard(
+                        stringResource(R.string.old_title),
+                        pluralStringResource(R.plurals.home_old_body, groups.oldCount, groups.oldCount, fileSize(groups.oldBytes)),
+                        stringResource(R.string.home_old_button), onOldClick,
+                    )
+                }
             }
             if (!readOnly && state.fileCount > 0) {
-                item { PickFilesCard(onPickFilesClick) }
+                item {
+                    LinkCard(
+                        stringResource(R.string.home_pick_title), stringResource(R.string.home_pick_body),
+                        stringResource(R.string.home_pick_button), onPickFilesClick,
+                    )
+                }
             }
             if (state.largest.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.home_largest_title)) }
@@ -173,23 +217,12 @@ private fun KindRow(total: KindTotal) {
 }
 
 @Composable
-private fun DocumentsCard(onClick: () -> Unit) {
+private fun LinkCard(title: String, body: String, button: String, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.home_documents_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.home_documents_body), style = MaterialTheme.typography.bodyMedium)
-            FilledTonalButton(onClick = onClick) { Text(stringResource(R.string.home_documents_button)) }
-        }
-    }
-}
-
-@Composable
-private fun PickFilesCard(onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.home_pick_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.home_pick_body), style = MaterialTheme.typography.bodyMedium)
-            FilledTonalButton(onClick = onClick) { Text(stringResource(R.string.home_pick_button)) }
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium)
+            FilledTonalButton(onClick = onClick) { Text(button) }
         }
     }
 }

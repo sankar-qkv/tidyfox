@@ -6,6 +6,8 @@ import app.tidyfox.actions.FileDraftPlans
 import app.tidyfox.actions.FileOperation
 import app.tidyfox.actions.FilePlan
 import app.tidyfox.actions.FileSafetyViolation
+import app.tidyfox.actions.PlannedFile
+import app.tidyfox.core.model.ActionReason
 import app.tidyfox.ui.FakeFileActionExecutor
 import app.tidyfox.ui.FakeFileScanScheduler
 import app.tidyfox.ui.FakeStorageRoots
@@ -70,6 +72,18 @@ class ReviewViewModelTest {
         assertThat(vm.reviewing.ticked).containsExactly(1L, 2L)
         assertThat(vm.reviewing.tickedBytes).isEqualTo(300)
         assertThat(vm.reviewing.zipName).isEqualTo("Tidyfox 2026-12-21")
+    }
+
+    @Test
+    fun copiesOpenOnTrashAndOldNotesOnAnArchiveNamedAfterTheSubject() {
+        fun plan(reason: ActionReason, title: String?) =
+            FilePlan(FileOperation.Trash, listOf(PlannedFile(docFile(1, 100), reason, pickedByHand = false)), title = title)
+
+        assertThat(viewModel(plan(ActionReason.COPY, null)).reviewing.operation).isEqualTo(ReviewOperation.TRASH)
+        val old = viewModel(plan(ActionReason.OLD_SUBJECT, "SQL · I/O: Keys?")).reviewing
+        assertThat(old.operation).isEqualTo(ReviewOperation.ARCHIVE)
+        assertThat(old.zipName).isEqualTo("SQL I O Keys")
+        assertThat(old.reasons).containsExactly(1L, ActionReason.OLD_SUBJECT)
     }
 
     @Test

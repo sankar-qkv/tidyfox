@@ -16,6 +16,12 @@ enum class JournalTarget { MEDIA, FILE }
 enum class ActionReason {
     /** The user chose this file themselves. */
     PICKED_BY_HAND,
+
+    /** Another file that stays holds the same text. */
+    COPY,
+
+    /** Part of a subject whose files were all last modified over a year ago. */
+    OLD_SUBJECT,
 }
 
 /** Where one journaled action stands. */

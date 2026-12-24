@@ -249,7 +249,7 @@ private fun Outcome(
 
 @Composable
 private fun ActionReason.label(): String = when (this) {
-    ActionReason.PICKED_BY_HAND -> stringResource(R.string.reason_picked_by_hand)
+    ActionReason.PICKED_BY_HAND, ActionReason.COPY, ActionReason.OLD_SUBJECT -> stringResource(R.string.reason_picked_by_hand)
 }
 
 @Composable

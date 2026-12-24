@@ -174,7 +174,7 @@ object KeyPhrases {
         Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER,
     ).fold(0) { bits, type -> bits or (1 shl type.toInt()) }
 
-    private val STOP_WORDS = setOf(
+    internal val STOP_WORDS = setOf(
         "a", "about", "above", "after", "again", "against", "all", "also", "am", "an", "and", "any", "are", "as", "at",
         "be", "because", "been", "before", "being", "below", "between", "both", "but", "by", "can", "could", "did",
         "do", "does", "doing", "down", "during", "each", "eg", "etc", "few", "for", "from", "further", "had", "has",

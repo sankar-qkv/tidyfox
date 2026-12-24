@@ -3,7 +3,9 @@ package app.tidyfox.core.db.di
 import android.content.Context
 import app.tidyfox.core.db.ActionJournal
 import app.tidyfox.core.db.FileIndex
+import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.RoomFileIndex
+import app.tidyfox.core.db.RoomGroupIndex
 import app.tidyfox.core.db.RoomSearchIndex
 import app.tidyfox.core.db.RoomTextIndex
 import app.tidyfox.core.db.SearchIndex
@@ -54,4 +56,8 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideSearchIndex(handle: DatabaseHandle): SearchIndex = RoomSearchIndex(handle.database)
+
+    @Provides
+    @Singleton
+    fun provideGroupIndex(handle: DatabaseHandle): GroupIndex = RoomGroupIndex(handle.database)
 }

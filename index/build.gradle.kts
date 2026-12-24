@@ -1,7 +1,8 @@
 import app.tidyfox.buildlogic.DownloadModelTask
 
-// Search: turns text into vectors with an on-device model and finds files by
-// word, by meaning and by name. Reads the database only, never files.
+// Search and groups: turns text into vectors with an on-device model, finds
+// files by word, by meaning and by name, and groups the ones that belong
+// together. Reads the database only, never files.
 plugins {
     alias(libs.plugins.tidyfox.android.library)
     alias(libs.plugins.tidyfox.hilt)
@@ -11,6 +12,7 @@ dependencies {
     implementation(projects.core.model)
     implementation(projects.core.common)
     implementation(projects.core.db)
+    implementation(projects.analyzers)
     implementation(libs.onnxruntime.android)
 
     testImplementation(libs.robolectric)

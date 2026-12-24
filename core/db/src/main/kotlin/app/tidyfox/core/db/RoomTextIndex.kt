@@ -128,7 +128,7 @@ private fun DocText.toEntity(fileId: Long) = DocEntity(
     extractMillis = extractMillis,
 )
 
-private fun DocEntity.toModel() = DocText(
+internal fun DocEntity.toModel() = DocText(
     pageCount = pageCount,
     ocrPages = parsePages(ocrPages),
     title = title,

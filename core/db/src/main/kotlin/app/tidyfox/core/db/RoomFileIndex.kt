@@ -16,6 +16,7 @@ internal class RoomFileIndex(private val db: TidyfoxDatabase) : FileIndex {
 
     private val dao = db.fileDao()
     private val textDao = db.textDao()
+    private val groupDao = db.groupDao()
 
     override suspend fun liveStamps(prefix: String): List<IndexedStamp> = dao.liveStamps(prefix).map {
         IndexedStamp(it.id, it.path, it.sizeBytes, Instant.ofEpochMilli(it.dateModified))
@@ -29,6 +30,7 @@ internal class RoomFileIndex(private val db: TidyfoxDatabase) : FileIndex {
             changes.changed.map { it.id }.chunked(SQL_CHUNK).forEach { ids ->
                 textDao.deleteChunks(ids)
                 textDao.deleteDocs(ids)
+                groupDao.deleteCopyGroupsOf(ids)
             }
             changes.changed.forEach { (id, stamp) ->
                 dao.markChanged(id, stamp.sizeBytes, stamp.dateModified.toEpochMilli(), Extractable.initialStatus(stamp.ext))

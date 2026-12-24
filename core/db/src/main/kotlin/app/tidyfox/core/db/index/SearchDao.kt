@@ -7,7 +7,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-private const val LIVE_WITH_TEXT =
+internal const val LIVE_WITH_TEXT =
     "file.is_trashed = 0 AND file.is_archived = 0 AND file.index_status IN ('TEXT', 'NEEDS_OCR', 'DONE')"
 
 @Dao

@@ -8,6 +8,9 @@ import app.tidyfox.BuildConfig
 import app.tidyfox.ui.documents.DocumentsRoute
 import app.tidyfox.ui.file.FileRoute
 import app.tidyfox.ui.files.PickFilesRoute
+import app.tidyfox.ui.groups.CopiesRoute
+import app.tidyfox.ui.groups.SubjectRoute
+import app.tidyfox.ui.groups.SubjectsRoute
 import app.tidyfox.ui.home.HomeRoute
 import app.tidyfox.ui.review.ReviewRoute
 import app.tidyfox.ui.search.PageRoute
@@ -33,6 +36,13 @@ sealed interface Destination {
 
     /** One file's card in full. */
     @Serializable data class File(val fileId: Long) : Destination
+
+    /** What the library is about; [oldOnly] shows just the subjects not modified for a year. */
+    @Serializable data class Subjects(val oldOnly: Boolean = false) : Destination
+
+    @Serializable data class Subject(val subjectId: Long) : Destination
+
+    @Serializable data object Copies : Destination
 
     @Serializable data object Search : Destination
 
@@ -62,6 +72,9 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
                 onDocumentsClick = { nav.navigate(Destination.Documents) },
                 onFileClick = { nav.navigate(Destination.File(it)) },
                 onSearchClick = { nav.navigate(Destination.Search) },
+                onSubjectsClick = { nav.navigate(Destination.Subjects()) },
+                onCopiesClick = { nav.navigate(Destination.Copies) },
+                onOldClick = { nav.navigate(Destination.Subjects(oldOnly = true)) },
                 onTextIndexClick = if (BuildConfig.DEBUG) ({ nav.navigate(Destination.TextIndex) }) else null,
             )
         }
@@ -94,7 +107,24 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
             DocumentsRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
         composable<Destination.File> {
-            FileRoute(onBack = { nav.popBackStack() })
+            FileRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+        }
+        composable<Destination.Subjects> {
+            SubjectsRoute(onBack = { nav.popBackStack() }, onSubjectClick = { nav.navigate(Destination.Subject(it)) })
+        }
+        composable<Destination.Subject> {
+            SubjectRoute(
+                onBack = { nav.popBackStack() },
+                onFileClick = { nav.navigate(Destination.File(it)) },
+                onReview = { planId -> nav.navigate(Destination.Review(planId)) },
+            )
+        }
+        composable<Destination.Copies> {
+            CopiesRoute(
+                onBack = { nav.popBackStack() },
+                onFileClick = { nav.navigate(Destination.File(it)) },
+                onReview = { planId -> nav.navigate(Destination.Review(planId)) },
+            )
         }
         composable<Destination.Search> {
             SearchRoute(

@@ -220,4 +220,70 @@
     <string name="slide_of">Slide %1$d of %2$d</string>
     <string name="page_no_text">Tidyfox found no text on this page.</string>
     <string name="page_picture">Page %1$d of the document</string>
+
+    <!-- Subjects and old notes -->
+    <string name="subjects_title">Subjects</string>
+    <string name="subjects_intro">Files grouped by what they are about. This is only a view: every file stays in its folder.</string>
+    <string name="subjects_empty">No subjects yet. Tidyfox finds them once it has read your documents and the phone has charged for a while.</string>
+    <!-- file count, size, months -->
+    <string name="subject_facts">%1$s · %2$s · modified %3$s</string>
+    <string name="subject_facts_old">%1$s · %2$s · not modified since %3$s</string>
+    <!-- first month, last month and year: "Aug to Nov 2024" -->
+    <string name="month_range">%1$s to %2$s</string>
+    <string name="subject_gone">This subject has no files left.</string>
+    <string name="subject_rename">Rename</string>
+    <string name="subject_rename_title">Rename subject</string>
+    <string name="subject_rename_explain">Only the name shown in Tidyfox changes, not your files.</string>
+    <string name="subject_rename_reset">Use the automatic name</string>
+    <string name="subject_rename_save">Save</string>
+    <string name="old_title">Old notes</string>
+    <string name="old_intro">Subjects with no file modified in the last 12 months. Look through one, then archive it, trash it or leave it.</string>
+    <string name="old_empty">No subject has gone 12 months without a change.</string>
+    <string name="old_review">Archive or trash…</string>
+    <string name="group_check_wrong">Wrong subject</string>
+    <string name="group_check_done">Checked</string>
+
+    <!-- Copies -->
+    <string name="copies_title">Copies</string>
+    <string name="copies_intro">Each set holds one file worth keeping and others that add no text to it. Tick the ones you do not need.</string>
+    <string name="copies_empty">No copies found.</string>
+    <plurals name="copies_select_all">
+        <item quantity="one">Select %1$d copy</item>
+        <item quantity="other">Select all %1$d copies</item>
+    </plurals>
+    <!-- file count, size -->
+    <string name="copies_selected">%1$s · %2$s</string>
+    <string name="copies_clear">Clear</string>
+    <string name="copies_review">Review</string>
+    <string name="copy_keep_newest">Suggested to keep: the newest</string>
+    <string name="copy_keep_own">Suggested to keep: in your own folder</string>
+    <string name="copy_keep_favorite">Suggested to keep: a favorite</string>
+    <string name="copy_same_file">Exactly the same file</string>
+    <string name="copy_same_text">The same text</string>
+    <plurals name="copy_part_of_kept">
+        <item quantity="one">The file to keep has %1$,d more word</item>
+        <item quantity="other">The file to keep has %1$,d more words</item>
+    </plurals>
+    <string name="similar_title">Similar, but not the same</string>
+    <string name="similar_intro">Each of these says something the others do not, such as another name, date or number. Tidyfox does not suggest removing any.</string>
+    <string name="file_copies">Copies of this file</string>
+    <string name="file_similar">More like this</string>
+    <string name="reason_copy">Copy of a file you keep</string>
+    <string name="reason_old_subject">Old notes</string>
+
+    <plurals name="home_subjects_body">
+        <item quantity="one">Your files are about %1$,d subject.</item>
+        <item quantity="other">Your files are about %1$,d subjects.</item>
+    </plurals>
+    <plurals name="home_copies_body">
+        <item quantity="one">%1$,d file adds no text to one you also have · %2$s</item>
+        <item quantity="other">%1$,d files add no text to others you also have · %2$s</item>
+    </plurals>
+    <plurals name="home_old_body">
+        <item quantity="one">%1$,d subject not modified for a year · %2$s</item>
+        <item quantity="other">%1$,d subjects not modified for a year · %2$s</item>
+    </plurals>
+    <string name="home_subjects_button">Browse subjects</string>
+    <string name="home_copies_button">Compare copies</string>
+    <string name="home_old_button">Look through them</string>
 </resources>

@@ -39,32 +39,62 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.tidyfox.BuildConfig
 import app.tidyfox.R
+import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.text.IndexedDoc
+import app.tidyfox.index.SimilarFiles
 import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileIntents
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.preview.DocCard
 import app.tidyfox.ui.preview.DocThumbnailImage
 import app.tidyfox.ui.preview.docFacts
 import app.tidyfox.ui.preview.titleSourceLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-data class FileUiState(val item: IndexedDoc? = null, val loading: Boolean = true)
+data class FileUiState(
+    val item: IndexedDoc? = null,
+    val loading: Boolean = true,
+    /** Files with the same text as this one. */
+    val copies: List<IndexedDoc> = emptyList(),
+    /** Files about the same thing, closest first. */
+    val similar: List<IndexedDoc> = emptyList(),
+)
 
 @HiltViewModel
-class FileViewModel @Inject constructor(savedState: SavedStateHandle, textIndex: TextIndex) : ViewModel() {
+class FileViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    textIndex: TextIndex,
+    groups: GroupIndex,
+    similarFiles: SimilarFiles,
+) : ViewModel() {
 
     private val fileId: Long = checkNotNull(savedState.get<Long>(KEY_FILE_ID)) { "fileId missing" }
 
-    val uiState: StateFlow<FileUiState> = textIndex.observeFile(fileId)
-        .map { FileUiState(it, loading = false) }
+    private val copies = groups.observeCopySets().map { sets ->
+        val set = sets.firstOrNull { set -> set.keep.file.id == fileId || set.copies.any { it.doc.file.id == fileId } }
+        set?.let { listOf(it.keep) + it.copies.map { copy -> copy.doc } }.orEmpty().filter { it.file.id != fileId }
+    }.distinctUntilChanged()
+
+    private val related = copies.map { copies ->
+        val ids = similarFiles.of(fileId, except = copies.mapTo(HashSet()) { it.file.id })
+        copies to ids.mapNotNull { textIndex.observeFile(it).first() }
+    }.onStart { emit(emptyList<IndexedDoc>() to emptyList()) }
+
+    val uiState: StateFlow<FileUiState> = combine(textIndex.observeFile(fileId), related) { item, (copies, similar) ->
+        FileUiState(item, loading = false, copies, similar)
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FileUiState())
 
     internal companion object {
@@ -73,7 +103,7 @@ class FileViewModel @Inject constructor(savedState: SavedStateHandle, textIndex:
 }
 
 @Composable
-fun FileRoute(onBack: () -> Unit, viewModel: FileViewModel = hiltViewModel()) {
+fun FileRoute(onBack: () -> Unit, onFileClick: (Long) -> Unit, viewModel: FileViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -88,6 +118,7 @@ fun FileRoute(onBack: () -> Unit, viewModel: FileViewModel = hiltViewModel()) {
         onShowFolder = { item ->
             if (!FileIntents.showFolder(context, item.file)) scope.launch { snackbar.showSnackbar(cannotShowFolder) }
         },
+        onFileClick = onFileClick,
     )
 }
 
@@ -100,6 +131,7 @@ fun FileScreen(
     onBack: () -> Unit,
     onOpen: (IndexedDoc) -> Unit,
     onShowFolder: (IndexedDoc) -> Unit,
+    onFileClick: (Long) -> Unit = {},
 ) {
     val item = state.item
     Scaffold(
@@ -152,6 +184,17 @@ fun FileScreen(
                     OutlinedButton(onClick = { onShowFolder(item) }) { Text(stringResource(R.string.file_show_folder)) }
                 }
             }
+            RelatedFiles(stringResource(R.string.file_copies), state.copies, onFileClick)
+            RelatedFiles(stringResource(R.string.file_similar), state.similar, onFileClick)
         }
+    }
+}
+
+@Composable
+private fun RelatedFiles(title: String, files: List<IndexedDoc>, onFileClick: (Long) -> Unit) {
+    if (files.isEmpty()) return
+    Column {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        files.forEach { DocCard(it, onClick = { onFileClick(it.file.id) }) }
     }
 }
