@@ -134,7 +134,8 @@ object FileSafetyRules {
                 val volume = roots.volumeOf(op.toFolder)
                 items.filter { roots.volumeOf(it.file.path) != volume }.idSet()
                     .ifNotEmpty { add(FileSafetyViolation.OtherVolume(it)) }
-                val targets = items.map { File(op.toFolder, it.file.name).path }
+                op.newNames.values.filterTo(LinkedHashSet()) { !isValidName(it) }.ifNotEmpty { add(FileSafetyViolation.InvalidName(it)) }
+                val targets = items.map { File(op.toFolder, op.nameOf(it.file)).path }
                 takenTargets(targets, exists).ifNotEmpty { add(FileSafetyViolation.DestinationTaken(it)) }
             }
             is FileOperation.Rename -> buildList {

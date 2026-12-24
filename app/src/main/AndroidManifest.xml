@@ -32,6 +32,12 @@
         tools:ignore="ScopedStorage" />
 
     <!--
+        To ask about new downloads and to say when a file reaches the day the
+        user set. Optional: without it, the same questions wait on the home
+        screen.
+    -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!--
         allowBackup is off and the extraction rules exclude everything: the
         database holds a file index and an undo journal that only make sense
         on the phone that wrote them. fullBackupContent is not needed on
@@ -73,6 +79,10 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- The "1 month" and "6 months" buttons on a notification. -->
+        <receiver
+            android:name=".notify.KeepReceiver"
+            android:exported="false" />
         <!--
             WorkManager is initialised by TidyfoxApplication (so Hilt can
             inject workers), not by its default startup provider.

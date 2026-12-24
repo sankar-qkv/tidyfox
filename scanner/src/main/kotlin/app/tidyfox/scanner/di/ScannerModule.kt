@@ -11,6 +11,8 @@ import app.tidyfox.scanner.access.AndroidFileAccessChecker
 import app.tidyfox.scanner.access.FileAccessChecker
 import app.tidyfox.scanner.access.ProviderDocumentTree
 import app.tidyfox.scanner.work.FileScanScheduler
+import app.tidyfox.scanner.work.JobNewFileWatch
+import app.tidyfox.scanner.work.NewFileWatch
 import app.tidyfox.scanner.work.WorkManagerFileScanScheduler
 import dagger.Module
 import dagger.Provides
@@ -52,4 +54,8 @@ object ScannerModule {
     @Provides
     fun provideFileScanScheduler(@ApplicationContext context: Context): FileScanScheduler =
         WorkManagerFileScanScheduler(context)
+
+    @Provides
+    fun provideNewFileWatch(@ApplicationContext context: Context, access: FileAccessChecker): NewFileWatch =
+        JobNewFileWatch(context, access)
 }

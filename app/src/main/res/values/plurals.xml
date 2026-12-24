@@ -96,4 +96,32 @@
         <item quantity="one">%d slide</item>
         <item quantity="other">%,d slides</item>
     </plurals>
+    <plurals name="notify_new_title">
+        <item quantity="one">%,d new document</item>
+        <item quantity="other">%,d new documents</item>
+    </plurals>
+    <plurals name="notify_due_title">
+        <item quantity="one">%,d file you may be done with</item>
+        <item quantity="other">%,d files you may be done with</item>
+    </plurals>
+    <plurals name="home_new_body">
+        <item quantity="one">%,d new file to ask you about.</item>
+        <item quantity="other">%,d new files to ask you about.</item>
+    </plurals>
+    <plurals name="home_names_body">
+        <item quantity="one">%,d file has a name that says nothing.</item>
+        <item quantity="other">%,d files have names that say nothing.</item>
+    </plurals>
+    <plurals name="home_due_body">
+        <item quantity="one">%,d file reached its date. You may be done with it.</item>
+        <item quantity="other">%,d files reached their date. You may be done with them.</item>
+    </plurals>
+    <plurals name="home_due_soon_body">
+        <item quantity="one">%,d file reaches its date in the next week.</item>
+        <item quantity="other">%,d files reach their date in the next week.</item>
+    </plurals>
+    <plurals name="home_dated_body">
+        <item quantity="one">%,d file has a date.</item>
+        <item quantity="other">%,d files have a date.</item>
+    </plurals>
 </resources>

@@ -14,13 +14,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.tidyfox.notify.OpenRequest
 import app.tidyfox.scanner.access.FileAccess
 import app.tidyfox.ui.navigation.TidyfoxNavHost
 import app.tidyfox.ui.onboarding.OnboardingScreen
 
 /** Root of the UI: onboarding until Tidyfox can see some files, then the app. */
 @Composable
-fun TidyfoxRoot(viewModel: AccessViewModel = hiltViewModel()) {
+fun TidyfoxRoot(openRequest: OpenRequest? = null, onOpened: () -> Unit = {}, viewModel: AccessViewModel = hiltViewModel()) {
     val access by viewModel.access.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -46,6 +47,8 @@ fun TidyfoxRoot(viewModel: AccessViewModel = hiltViewModel()) {
             readOnly = access == FileAccess.PICKED_FOLDERS,
             onAllowAllFilesClick = allowAllFiles,
             onPickFolderClick = pickFolder,
+            openRequest = openRequest,
+            onOpened = onOpened,
         )
     }
 }

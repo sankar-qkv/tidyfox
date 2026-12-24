@@ -21,10 +21,13 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +42,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.tidyfox.BuildConfig
 import app.tidyfox.R
+import app.tidyfox.core.db.FileNotes
 import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.text.IndexedDoc
@@ -47,11 +51,20 @@ import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileIntents
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.downloads.KeepDialog
+import app.tidyfox.ui.downloads.KeepFor
+import app.tidyfox.ui.downloads.RenameHost
+import app.tidyfox.ui.downloads.Renaming
+import app.tidyfox.ui.downloads.dayText
+import app.tidyfox.ui.downloads.suggestedName
+import app.tidyfox.ui.downloads.today
 import app.tidyfox.ui.preview.DocCard
 import app.tidyfox.ui.preview.DocThumbnailImage
 import app.tidyfox.ui.preview.docFacts
 import app.tidyfox.ui.preview.titleSourceLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +83,7 @@ data class FileUiState(
     val copies: List<IndexedDoc> = emptyList(),
     /** Files about the same thing, closest first. */
     val similar: List<IndexedDoc> = emptyList(),
+    val keepUntil: LocalDate? = null,
 )
 
 @HiltViewModel
@@ -78,6 +92,9 @@ class FileViewModel @Inject constructor(
     textIndex: TextIndex,
     groups: GroupIndex,
     similarFiles: SimilarFiles,
+    private val notes: FileNotes,
+    private val clock: Clock,
+    val renaming: Renaming,
 ) : ViewModel() {
 
     private val fileId: Long = checkNotNull(savedState.get<Long>(KEY_FILE_ID)) { "fileId missing" }
@@ -92,10 +109,21 @@ class FileViewModel @Inject constructor(
         copies to ids.mapNotNull { textIndex.observeFile(it).first() }
     }.onStart { emit(emptyList<IndexedDoc>() to emptyList()) }
 
-    val uiState: StateFlow<FileUiState> = combine(textIndex.observeFile(fileId), related) { item, (copies, similar) ->
-        FileUiState(item, loading = false, copies, similar)
+    private val keepUntil = notes.observe().map { all -> all.firstOrNull { it.item.file.id == fileId }?.keepUntil }.distinctUntilChanged()
+
+    val uiState: StateFlow<FileUiState> = combine(textIndex.observeFile(fileId), related, keepUntil) { item, (copies, similar), day ->
+        FileUiState(item, loading = false, copies, similar, day)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FileUiState())
+
+    fun rename() {
+        val item = uiState.value.item ?: return
+        renaming.start(viewModelScope, item.file, item.suggestedName())
+    }
+
+    fun keepFor(choice: KeepFor?) {
+        viewModelScope.launch { notes.keepUntil(fileId, choice?.from(clock.today())) }
+    }
 
     internal companion object {
         const val KEY_FILE_ID = "fileId"
@@ -119,7 +147,10 @@ fun FileRoute(onBack: () -> Unit, onFileClick: (Long) -> Unit, viewModel: FileVi
             if (!FileIntents.showFolder(context, item.file)) scope.launch { snackbar.showSnackbar(cannotShowFolder) }
         },
         onFileClick = onFileClick,
+        onRename = viewModel::rename,
+        onKeepFor = viewModel::keepFor,
     )
+    RenameHost(viewModel.renaming, viewModel.viewModelScope, snackbar)
 }
 
 /** One file's preview card in full, with ways to open it or see where it lives. */
@@ -132,6 +163,8 @@ fun FileScreen(
     onOpen: (IndexedDoc) -> Unit,
     onShowFolder: (IndexedDoc) -> Unit,
     onFileClick: (Long) -> Unit = {},
+    onRename: () -> Unit = {},
+    onKeepFor: (KeepFor?) -> Unit = {},
 ) {
     val item = state.item
     Scaffold(
@@ -184,8 +217,27 @@ fun FileScreen(
                     OutlinedButton(onClick = { onShowFolder(item) }) { Text(stringResource(R.string.file_show_folder)) }
                 }
             }
+            if (!item.file.isPickedFolderFile) FileCare(item, state.keepUntil, onRename, onKeepFor)
             RelatedFiles(stringResource(R.string.file_copies), state.copies, onFileClick)
             RelatedFiles(stringResource(R.string.file_similar), state.similar, onFileClick)
+        }
+    }
+}
+
+/** A better name if the file needs one, and the day the user may be done with it. */
+@Composable
+private fun FileCare(item: IndexedDoc, keepUntil: LocalDate?, onRename: () -> Unit, onKeepFor: (KeepFor?) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    Column {
+        item.suggestedName()?.let { Text(stringResource(R.string.names_suggested, it), style = MaterialTheme.typography.bodyMedium) }
+        TextButton(onClick = onRename) { Text(stringResource(R.string.names_rename)) }
+        if (keepUntil != null) Text(stringResource(R.string.keeping_until, dayText(keepUntil)), style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = { choosing = true }) { Text(stringResource(if (keepUntil == null) R.string.keep_set else R.string.keep_change)) }
+    }
+    if (choosing) {
+        KeepDialog(keepUntil, onDismiss = { choosing = false }) {
+            onKeepFor(it)
+            choosing = false
         }
     }
 }

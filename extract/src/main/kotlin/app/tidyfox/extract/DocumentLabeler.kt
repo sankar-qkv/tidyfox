@@ -39,6 +39,11 @@ class DocumentLabeler internal constructor(
         else -> 0
     }
 
+    /** Only the titles, which take seconds where key phrases for a large library take minutes. */
+    suspend fun titleIfNeeded(shouldStop: () -> Boolean = { false }) {
+        if (textIndex.needsLabels()) withContext(ioDispatcher) { saveTitles(textIndex.labelInputs(), shouldStop) }
+    }
+
     /**
      * Titles are quick and saved first, so a job Android stops while it works
      * on the key phrases still leaves good titles. Returns 0 if [shouldStop]

@@ -9,19 +9,21 @@ import app.tidyfox.actions.work.TrashPurgeScheduler
 import app.tidyfox.core.common.ApplicationScope
 import app.tidyfox.extract.DocumentThumbnails
 import app.tidyfox.extract.work.IndexScheduler
+import app.tidyfox.notify.DueReminderWorker
 import app.tidyfox.scanner.work.FileScanScheduler
+import app.tidyfox.scanner.work.NewFileWatch
 import app.tidyfox.ui.photos.common.MediaThumbnailFetcher
 import app.tidyfox.ui.preview.DocThumbnailFetcher
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltAndroidApp
 class TidyfoxApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
@@ -42,6 +44,9 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
     lateinit var indexScheduler: IndexScheduler
 
     @Inject
+    lateinit var newFileWatch: NewFileWatch
+
+    @Inject
     lateinit var thumbnails: DocumentThumbnails
 
     @Inject
@@ -51,6 +56,7 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
     override fun onCreate() {
         super.onCreate()
         trashPurge.scheduleDaily()
+        DueReminderWorker.scheduleDaily(this)
         settleUnfinishedActions()
         readTextAfterEachScan()
     }
@@ -65,7 +71,11 @@ class TidyfoxApplication : Application(), Configuration.Provider, SingletonImage
             scanScheduler.lastScan
                 .filterNotNull()
                 .distinctUntilChangedBy { it.finishedAt }
-                .collect { indexScheduler.indexNow() }
+                .collect {
+                    indexScheduler.indexNow()
+                    // Here, not at start: it needs the access that made the scan possible.
+                    newFileWatch.start()
+                }
         }
     }
 

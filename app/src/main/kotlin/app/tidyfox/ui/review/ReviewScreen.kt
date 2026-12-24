@@ -222,6 +222,7 @@ private fun reasonLabel(reason: ActionReason?): String = stringResource(
     when (reason) {
         ActionReason.COPY -> R.string.reason_copy
         ActionReason.OLD_SUBJECT -> R.string.reason_old_subject
+        ActionReason.KEEP_DATE_PASSED -> R.string.reason_keep_date_passed
         ActionReason.PICKED_BY_HAND, null -> R.string.reason_picked_by_hand
     },
 )

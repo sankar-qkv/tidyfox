@@ -11,7 +11,7 @@ import app.tidyfox.core.model.file.IndexStatus
 import kotlinx.coroutines.flow.Flow
 
 /** Every doc column, prefixed "doc_" for a nullable [Embedded] doc next to `file.*`. */
-private const val DOC_COLUMNS = """
+internal const val DOC_COLUMNS = """
     doc.file_id AS doc_file_id, doc.page_count AS doc_page_count, doc.has_text_layer AS doc_has_text_layer,
     doc.ocr_pages AS doc_ocr_pages, doc.title AS doc_title, doc.title_source AS doc_title_source,
     doc.title_candidates AS doc_title_candidates, doc.key_phrases AS doc_key_phrases, doc.language AS doc_language,

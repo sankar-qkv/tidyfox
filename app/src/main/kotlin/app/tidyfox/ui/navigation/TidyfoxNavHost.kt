@@ -1,11 +1,16 @@
 package app.tidyfox.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.tidyfox.BuildConfig
+import app.tidyfox.notify.OpenRequest
 import app.tidyfox.ui.documents.DocumentsRoute
+import app.tidyfox.ui.downloads.BetterNamesRoute
+import app.tidyfox.ui.downloads.KeepUntilRoute
+import app.tidyfox.ui.downloads.NewFilesRoute
 import app.tidyfox.ui.file.FileRoute
 import app.tidyfox.ui.files.PickFilesRoute
 import app.tidyfox.ui.groups.CopiesRoute
@@ -44,6 +49,14 @@ sealed interface Destination {
 
     @Serializable data object Copies : Destination
 
+    /** New downloads waiting for an answer. */
+    @Serializable data object NewFiles : Destination
+
+    @Serializable data object BetterNames : Destination
+
+    /** Files with a day, the ones whose day has come first. */
+    @Serializable data object KeepUntil : Destination
+
     @Serializable data object Search : Destination
 
     /** One file at the page a search found. */
@@ -59,8 +72,23 @@ sealed interface Destination {
 }
 
 @Composable
-fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> Unit) {
+fun TidyfoxNavHost(
+    readOnly: Boolean,
+    onAllowAllFilesClick: () -> Unit,
+    onPickFolderClick: () -> Unit,
+    openRequest: OpenRequest? = null,
+    onOpened: () -> Unit = {},
+) {
     val nav = rememberNavController()
+    LaunchedEffect(openRequest) {
+        val destination = when (openRequest) {
+            OpenRequest.NEW_FILES -> Destination.NewFiles
+            OpenRequest.KEEP_UNTIL -> Destination.KeepUntil
+            null -> return@LaunchedEffect
+        }
+        nav.navigate(destination) { launchSingleTop = true }
+        onOpened()
+    }
     NavHost(navController = nav, startDestination = Destination.Home) {
         composable<Destination.Home> {
             HomeRoute(
@@ -75,70 +103,86 @@ fun TidyfoxNavHost(readOnly: Boolean, onAllowAllFilesClick: () -> Unit, onPickFo
                 onSubjectsClick = { nav.navigate(Destination.Subjects()) },
                 onCopiesClick = { nav.navigate(Destination.Copies) },
                 onOldClick = { nav.navigate(Destination.Subjects(oldOnly = true)) },
+                onNewFilesClick = { nav.navigate(Destination.NewFiles) },
+                onBetterNamesClick = { nav.navigate(Destination.BetterNames) },
+                onKeepUntilClick = { nav.navigate(Destination.KeepUntil) },
                 onTextIndexClick = if (BuildConfig.DEBUG) ({ nav.navigate(Destination.TextIndex) }) else null,
             )
         }
         composable<Destination.PickFiles> {
             PickFilesRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onReview = { planId -> nav.navigate(Destination.Review(planId)) },
             )
         }
         composable<Destination.Review> {
             ReviewRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onDone = { nav.popBackStack(Destination.Home, inclusive = false) },
             )
         }
         composable<Destination.Trash> {
-            TrashRoute(onBack = { nav.popBackStack() })
+            TrashRoute(onBack = { nav.goBack() })
         }
         composable<Destination.TextIndex> {
             TextIndexRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onFileClick = { nav.navigate(Destination.TextDetail(it)) },
                 onTitleCheckClick = { nav.navigate(Destination.TitleCheck) },
             )
         }
         composable<Destination.TextDetail> {
-            TextDetailRoute(onBack = { nav.popBackStack() })
+            TextDetailRoute(onBack = { nav.goBack() })
         }
         composable<Destination.Documents> {
-            DocumentsRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+            DocumentsRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
         composable<Destination.File> {
-            FileRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+            FileRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
         composable<Destination.Subjects> {
-            SubjectsRoute(onBack = { nav.popBackStack() }, onSubjectClick = { nav.navigate(Destination.Subject(it)) })
+            SubjectsRoute(onBack = { nav.goBack() }, onSubjectClick = { nav.navigate(Destination.Subject(it)) })
         }
         composable<Destination.Subject> {
             SubjectRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onFileClick = { nav.navigate(Destination.File(it)) },
                 onReview = { planId -> nav.navigate(Destination.Review(planId)) },
             )
         }
         composable<Destination.Copies> {
             CopiesRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
+                onFileClick = { nav.navigate(Destination.File(it)) },
+                onReview = { planId -> nav.navigate(Destination.Review(planId)) },
+            )
+        }
+        composable<Destination.NewFiles> {
+            NewFilesRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+        }
+        composable<Destination.BetterNames> {
+            BetterNamesRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+        }
+        composable<Destination.KeepUntil> {
+            KeepUntilRoute(
+                onBack = { nav.goBack() },
                 onFileClick = { nav.navigate(Destination.File(it)) },
                 onReview = { planId -> nav.navigate(Destination.Review(planId)) },
             )
         }
         composable<Destination.Search> {
             SearchRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onResultClick = { fileId, page, query ->
                     nav.navigate(if (page == null) Destination.File(fileId) else Destination.Page(fileId, page, query))
                 },
             )
         }
         composable<Destination.Page> {
-            PageRoute(onBack = { nav.popBackStack() })
+            PageRoute(onBack = { nav.goBack() })
         }
         composable<Destination.TitleCheck> {
-            TitleCheckRoute(onBack = { nav.popBackStack() }, onFileClick = { nav.navigate(Destination.File(it)) })
+            TitleCheckRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
     }
 }

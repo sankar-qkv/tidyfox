@@ -232,6 +232,36 @@ class JournaledFileActionExecutorTest {
     }
 
     @Test
+    fun aMoveCanGiveANewNameAndUndoRestoresBoth() = runTest {
+        val a = file("Android/media/com.whatsapp/DOC-20261127-WA0006.pdf")
+        val before = snapshot(listOf(a))
+        val executor = executor()
+        val toDocuments = FileOperation.Move(File(volume, "Documents").path, mapOf(a.id to "Human Resource Management.pdf"))
+
+        val batch = executor.done(FilePlan.pickedByHand(toDocuments, listOf(a)))
+
+        assertThat(File(volume, "Documents/Human Resource Management.pdf").exists()).isTrue()
+        assertThat(index[a.id].name).isEqualTo("Human Resource Management.pdf")
+        assertThat(File(a.path).exists()).isFalse()
+
+        executor.undo(batch.batchId)
+
+        before.forEach { (path, bytes) -> assertThat(File(path).readBytes()).isEqualTo(bytes) }
+        assertThat(index[a.id].path).isEqualTo(a.path)
+    }
+
+    @Test
+    fun aMoveIsRefusedWhenTheNewNameIsBadOrTaken() = runTest {
+        val a = file("Download/a.pdf")
+        file("Documents/taken.pdf")
+        fun plan(name: String) = FilePlan.pickedByHand(FileOperation.Move(File(volume, "Documents").path, mapOf(a.id to name)), listOf(a))
+
+        assertThat(executor().execute(plan("../x.pdf"), false)).isInstanceOf(ActionOutcome.Refused::class.java)
+        assertThat(executor().execute(plan("taken.pdf"), false)).isInstanceOf(ActionOutcome.Refused::class.java)
+        assertThat(File(a.path).exists()).isTrue()
+    }
+
+    @Test
     fun undoNeverOverwritesAFileThatTookTheOriginalPlace() = runTest {
         val a = file("notes.pdf")
         val executor = executor()

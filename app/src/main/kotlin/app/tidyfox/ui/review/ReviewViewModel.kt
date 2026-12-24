@@ -14,6 +14,7 @@ import app.tidyfox.core.common.StorageRoots
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.scanner.work.FileScanScheduler
+import app.tidyfox.ui.downloads.today
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,7 +75,7 @@ class ReviewViewModel @Inject constructor(
     private val draft: FilePlan? = savedState.get<String>(KEY_PLAN_ID)?.let(drafts::get)
     private val archiveFolder: File? = roots.volumes().firstOrNull()?.let { File(it, ARCHIVE_FOLDER) }
 
-    private val _uiState = MutableStateFlow(initialState(LocalDate.now(clock)))
+    private val _uiState = MutableStateFlow(initialState(clock.today()))
     val uiState: StateFlow<ReviewUiState> = _uiState.asStateFlow()
 
     private fun initialState(today: LocalDate): ReviewUiState {
@@ -85,9 +86,9 @@ class ReviewViewModel @Inject constructor(
         return ReviewUiState.Reviewing(plan.items.map { it.file }, plan.items.associate { it.file.id to it.reason }, ticked, operation, zipName, ARCHIVE_FOLDER)
     }
 
-    /** Another file still holds a copy's text, so there is nothing to keep in a zip. */
+    /** Another file still holds a copy's text, or the user said they would be done with it: nothing to keep in a zip. */
     private fun suggestedOperation(plan: FilePlan): ReviewOperation =
-        if (plan.items.all { it.reason == ActionReason.COPY }) ReviewOperation.TRASH else ReviewOperation.ARCHIVE
+        if (plan.items.all { it.reason == ActionReason.COPY || it.reason == ActionReason.KEEP_DATE_PASSED }) ReviewOperation.TRASH else ReviewOperation.ARCHIVE
 
     /** A subject's name without the characters a file name cannot have. */
     private fun asFileName(title: String): String? =

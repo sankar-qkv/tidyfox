@@ -84,7 +84,7 @@ internal class JournaledFileActionExecutor(
         val source = File(file.path)
         val after = when (op) {
             FileOperation.Trash, is FileOperation.Archive -> TrashFolder.entry(volumeOf(file.path), batchId, index, file.name)
-            is FileOperation.Move -> File(op.toFolder, file.name)
+            is FileOperation.Move -> File(op.toFolder, op.nameOf(file))
             is FileOperation.Rename -> File(source.parentFile, op.newNames.getValue(file.id))
         }
         return JournalEntry(

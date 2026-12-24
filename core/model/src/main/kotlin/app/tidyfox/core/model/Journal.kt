@@ -22,6 +22,9 @@ enum class ActionReason {
 
     /** Part of a subject whose files were all last modified over a year ago. */
     OLD_SUBJECT,
+
+    /** The day the user said they might be done with it has come. */
+    KEEP_DATE_PASSED,
 }
 
 /** Where one journaled action stands. */

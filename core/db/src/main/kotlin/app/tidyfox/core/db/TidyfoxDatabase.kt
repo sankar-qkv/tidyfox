@@ -6,8 +6,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import app.tidyfox.core.db.file.FileDao
-import app.tidyfox.core.db.index.SearchDao
-import app.tidyfox.core.db.index.TextDao
 import app.tidyfox.core.db.file.FileEntity
 import app.tidyfox.core.db.group.FileGroupEntity
 import app.tidyfox.core.db.group.GroupDao
@@ -17,8 +15,12 @@ import app.tidyfox.core.db.index.ChunkFtsEntity
 import app.tidyfox.core.db.index.ChunkVecEntity
 import app.tidyfox.core.db.index.DocEntity
 import app.tidyfox.core.db.index.DocVecEntity
+import app.tidyfox.core.db.index.SearchDao
+import app.tidyfox.core.db.index.TextDao
 import app.tidyfox.core.db.journal.JournalDao
 import app.tidyfox.core.db.journal.JournalEntity
+import app.tidyfox.core.db.note.NoteDao
+import app.tidyfox.core.db.note.NoteEntity
 import app.tidyfox.core.db.photo.MediaDao
 import app.tidyfox.core.db.photo.MediaEntity
 import app.tidyfox.core.db.photo.ScanStateDao
@@ -39,6 +41,7 @@ import app.tidyfox.core.db.photo.ScanStateEntity
  *    v1.1 photo module.
  * 4. doc gains title_source and title_candidates, for preview cards.
  * 5. file gains read_attempts, so a read cut short by the system is retried.
+ * 6. file_note: new downloads to ask about, keep-until days and kept names.
  */
 @Database(
     entities = [
@@ -53,14 +56,16 @@ import app.tidyfox.core.db.photo.ScanStateEntity
         DocVecEntity::class,
         FileGroupEntity::class,
         GroupMemberEntity::class,
+        NoteEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 internal abstract class TidyfoxDatabase : RoomDatabase() {
@@ -78,6 +83,8 @@ internal abstract class TidyfoxDatabase : RoomDatabase() {
     abstract fun searchDao(): SearchDao
 
     abstract fun groupDao(): GroupDao
+
+    abstract fun noteDao(): NoteDao
 
     companion object {
         const val FILE_NAME = "tidyfox.db"

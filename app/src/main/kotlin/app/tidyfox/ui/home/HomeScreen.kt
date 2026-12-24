@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +45,7 @@ import app.tidyfox.core.model.file.KindTotal
 import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.kindLabel
+import app.tidyfox.ui.downloads.NotificationCard
 import app.tidyfox.ui.theme.TidyfoxTheme
 import java.time.Instant
 
@@ -60,13 +62,18 @@ fun HomeRoute(
     onSubjectsClick: () -> Unit,
     onCopiesClick: () -> Unit,
     onOldClick: () -> Unit,
+    onNewFilesClick: () -> Unit,
+    onBetterNamesClick: () -> Unit,
+    onKeepUntilClick: () -> Unit,
     onTextIndexClick: (() -> Unit)? = null,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(
         state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick,
-        onDocumentsClick, onFileClick, onSearchClick, onSubjectsClick, onCopiesClick, onOldClick, onTextIndexClick,
+        onDocumentsClick, onFileClick, onSearchClick, onSubjectsClick, onCopiesClick, onOldClick,
+        onNewFilesClick, onBetterNamesClick, onKeepUntilClick, onTextIndexClick,
+        notificationCard = { NotificationCard() },
     )
 }
 
@@ -85,8 +92,12 @@ fun HomeScreen(
     onSubjectsClick: () -> Unit = {},
     onCopiesClick: () -> Unit = {},
     onOldClick: () -> Unit = {},
+    onNewFilesClick: () -> Unit = {},
+    onBetterNamesClick: () -> Unit = {},
+    onKeepUntilClick: () -> Unit = {},
     /** Debug builds pass this to show the text-index screen; null hides it. */
     onTextIndexClick: (() -> Unit)? = null,
+    notificationCard: @Composable () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -117,6 +128,8 @@ fun HomeScreen(
                 item { ReadOnlyCard(onAllowAllFilesClick, onPickFolderClick) }
             }
             item { SummaryCard(state) }
+            downloadCards(state.downloads, onNewFilesClick, onKeepUntilClick)
+            if (!readOnly && state.fileCount > 0) item { notificationCard() }
             if (state.fileCount > 0) {
                 item {
                     LinkCard(
@@ -144,6 +157,15 @@ fun HomeScreen(
                     )
                 }
             }
+            val unclear = state.downloads.betterNameCount
+            if (unclear > 0) {
+                item {
+                    LinkCard(
+                        stringResource(R.string.names_title), pluralStringResource(R.plurals.home_names_body, unclear, unclear),
+                        stringResource(R.string.home_names_button), onBetterNamesClick,
+                    )
+                }
+            }
             if (groups.oldCount > 0) {
                 item {
                     LinkCard(
@@ -165,6 +187,28 @@ fun HomeScreen(
                 item { SectionTitle(stringResource(R.string.home_largest_title)) }
                 items(state.largest, key = { it.id }) { file -> FileRow(file, Modifier.clickable { onFileClick(file.id) }) }
             }
+        }
+    }
+}
+
+/** Questions that wait for the user sit right under the summary. */
+private fun LazyListScope.downloadCards(downloads: HomeDownloads, onNewFilesClick: () -> Unit, onKeepUntilClick: () -> Unit) {
+    if (downloads.newCount > 0) {
+        item {
+            LinkCard(
+                stringResource(R.string.new_title), pluralStringResource(R.plurals.home_new_body, downloads.newCount, downloads.newCount),
+                stringResource(R.string.home_new_button), onNewFilesClick,
+            )
+        }
+    }
+    if (downloads.datedCount > 0) {
+        item {
+            val body = when {
+                downloads.dueCount > 0 -> pluralStringResource(R.plurals.home_due_body, downloads.dueCount, downloads.dueCount)
+                downloads.dueSoonCount > 0 -> pluralStringResource(R.plurals.home_due_soon_body, downloads.dueSoonCount, downloads.dueSoonCount)
+                else -> pluralStringResource(R.plurals.home_dated_body, downloads.datedCount, downloads.datedCount)
+            }
+            LinkCard(stringResource(R.string.keeping_title), body, stringResource(R.string.home_due_button), onKeepUntilClick)
         }
     }
 }

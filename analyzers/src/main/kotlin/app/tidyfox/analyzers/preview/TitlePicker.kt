@@ -33,8 +33,9 @@ object TitlePicker {
      * 6. Tool defaults ("Photo Album", "PptxGenJS Presentation") are not titles.
      * 7. Text from the page must read like a title: no code, no piece of a
      *    sentence, no scrap without a real word.
+     * 8. A scanner app's name is not a title.
      */
-    const val VERSION = 7
+    const val VERSION = 8
 
     /**
      * [inText] says whether a subject appears in the document's own text.
@@ -210,7 +211,7 @@ object TitlePicker {
 
     /** Keys of titles that say nothing: placeholders, tool defaults, template labels, closing slides and weekdays. */
     private val JUNK = setOf(
-        "anonymous", "untitled", "unknown", "photo album", "pptxgenjs presentation",
+        "anonymous", "untitled", "unknown", "photo album", "pptxgenjs presentation", "ace scanner", "camscanner", "adobe scan",
         "title of the report", "course code course title", "expt no page no", "thank you",
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
     )

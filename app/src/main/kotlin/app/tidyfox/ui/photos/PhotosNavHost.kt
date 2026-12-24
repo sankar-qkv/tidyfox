@@ -4,8 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import app.tidyfox.ui.photos.overview.PhotoOverviewRoute
+import app.tidyfox.ui.navigation.goBack
 import app.tidyfox.ui.photos.library.PhotoLibraryRoute
+import app.tidyfox.ui.photos.overview.PhotoOverviewRoute
 import app.tidyfox.ui.photos.review.PhotoReviewRoute
 import app.tidyfox.ui.photos.trash.PhotoTrashRoute
 import kotlinx.serialization.Serializable
@@ -36,19 +37,19 @@ fun PhotosNavHost(limitedAccess: Boolean, onAllowAllClick: () -> Unit) {
         }
         composable<PhotoDestination.Library> {
             PhotoLibraryRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 onReview = { planId -> nav.navigate(PhotoDestination.Review(planId)) },
             )
         }
         composable<PhotoDestination.Review> {
             PhotoReviewRoute(
-                onBack = { nav.popBackStack() },
+                onBack = { nav.goBack() },
                 // Done returns home past the picker, whose selection no longer applies.
                 onDone = { nav.popBackStack(PhotoDestination.Home, inclusive = false) },
             )
         }
         composable<PhotoDestination.Trash> {
-            PhotoTrashRoute(onBack = { nav.popBackStack() })
+            PhotoTrashRoute(onBack = { nav.goBack() })
         }
     }
 }

@@ -21,9 +21,11 @@ sealed interface FileOperation {
         override val type = ActionType.ARCHIVE
     }
 
-    /** Into the folder [toFolder] (absolute), on the same storage volume. */
-    data class Move(val toFolder: String) : FileOperation {
+    /** Into the folder [toFolder] (absolute), on the same storage volume, under the name in [newNames] if it has one there. */
+    data class Move(val toFolder: String, val newNames: Map<Long, String> = emptyMap()) : FileOperation {
         override val type = ActionType.MOVE
+
+        internal fun nameOf(file: FileItem): String = newNames[file.id] ?: file.name
     }
 
     /** Each file gets the name in [newNames] (by file id), in the folder it is in. */

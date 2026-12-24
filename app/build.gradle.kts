@@ -70,6 +70,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
     // Thumbnails from content:// URIs. coil-compose pulls in no network module.
     implementation(libs.coil.compose)
 

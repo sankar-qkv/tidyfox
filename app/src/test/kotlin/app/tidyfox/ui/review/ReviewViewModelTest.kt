@@ -13,6 +13,11 @@ import app.tidyfox.ui.FakeFileScanScheduler
 import app.tidyfox.ui.FakeStorageRoots
 import app.tidyfox.ui.docFile
 import com.google.common.truth.Truth.assertThat
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -23,10 +28,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class) // Dispatchers.setMain / resetMain
 class ReviewViewModelTest {
@@ -37,7 +38,7 @@ class ReviewViewModelTest {
     private val drafts = FileDraftPlans()
     private val executor = FakeFileActionExecutor()
     private val scheduler = FakeFileScanScheduler()
-    private val clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC)
+    private var clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -72,6 +73,18 @@ class ReviewViewModelTest {
         assertThat(vm.reviewing.ticked).containsExactly(1L, 2L)
         assertThat(vm.reviewing.tickedBytes).isEqualTo(300)
         assertThat(vm.reviewing.zipName).isEqualTo("Tidyfox 2026-12-21")
+    }
+
+    @Test
+    fun theZipIsNamedAfterThePhonesOwnDay() {
+        val zone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Kolkata"))
+        try {
+            clock = Clock.fixed(Instant.parse("2026-12-24T23:00:00Z"), ZoneOffset.UTC)
+            assertThat(viewModel().reviewing.zipName).isEqualTo("Tidyfox 2026-12-25")
+        } finally {
+            TimeZone.setDefault(zone)
+        }
     }
 
     @Test

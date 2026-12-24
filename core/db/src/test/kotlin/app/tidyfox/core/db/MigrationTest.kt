@@ -144,6 +144,24 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun version5To6KeepsFilesAndAddsAnEmptyNoteTable() {
+        helper.createDatabase(5).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO file (id, path, name, ext, folder, size_bytes, date_modified, content_hash, index_status,
+                    is_favorite, is_archived, is_trashed, read_attempts)
+                VALUES (5, '/s/Documents/a.pdf', 'a.pdf', 'pdf', 'Documents', 10, 1000, NULL, 'DONE', 0, 0, 0, 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(6).use { db ->
+            assertThat(db.firstRow("SELECT name FROM file WHERE id = 5")).containsExactly("a.pdf")
+            assertThat(db.firstRow("SELECT COUNT(*) FROM file_note")).containsExactly("0")
+        }
+    }
+
     private fun SQLiteConnection.firstRow(sql: String): List<String> = prepare(sql).use { statement ->
         assertThat(statement.step()).isTrue()
         (0 until statement.getColumnCount()).map { statement.getText(it) }

@@ -75,6 +75,18 @@ class DocumentLabelerTest {
     }
 
     @Test
+    fun titlesAloneLeaveTheKeyPhrasesForLater() = runTest {
+        library()
+
+        labeler.titleIfNeeded()
+
+        assertThat(index.labels.getValue(2).title).isEqualTo("Process Synchronisation")
+        assertThat(index.labels.getValue(2).keyPhrases).isNull()
+        assertThat(labeler.labelIfNeeded()).isEqualTo(3)
+        assertThat(index.labels.getValue(2).keyPhrases).isNotEmpty()
+    }
+
+    @Test
     fun nothingToDoOnceEveryFileIsLabelled() = runTest {
         library()
         labeler.labelAll()
