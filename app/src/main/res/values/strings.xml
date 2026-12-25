@@ -87,17 +87,20 @@
     <string name="restore_failed">Some files could not be restored.</string>
 
     <!-- Document-first v1.0 -->
-    <string name="onboarding_title">Tidy up your documents</string>
-    <string name="onboarding_why">Tidyfox reads your PDFs, slides and notes to help you find, archive and clean them up. Documents live all over your storage, not just in the photo gallery, so it asks for access to all files.</string>
+    <string name="onboarding_title">Just say what you need</string>
+    <string name="onboarding_body">Find a file, clear out old ones, sort the rest. Ask in your own words.</string>
+    <string name="onboarding_start">Get started</string>
+    <string name="onboarding_access_title">Let Tidyfox see your files</string>
     <string name="onboarding_point_offline_title">Everything stays on this phone</string>
-    <string name="onboarding_point_offline_body">Tidyfox has no internet permission. Nothing it reads can leave your phone.</string>
-    <string name="onboarding_point_read_title">It only reads until you say so</string>
-    <string name="onboarding_point_read_body">Every change is shown to you first, file by file, and waits for your confirmation.</string>
-    <string name="onboarding_point_safe_title">Every change can be undone</string>
-    <string name="onboarding_point_safe_body">Nothing is deleted outright. Trashed files stay in Tidyfox\'s trash folder for 30 days, and archives can be put back.</string>
+    <string name="onboarding_point_offline_body">Tidyfox has no internet permission.</string>
+    <string name="onboarding_point_read_title">You decide every change</string>
+    <string name="onboarding_point_read_body">You see the list of files before anything happens.</string>
+    <string name="onboarding_point_safe_title">You can change your mind</string>
+    <string name="onboarding_point_safe_body">Trashed files can be put back for 30 days.</string>
     <string name="onboarding_allow_all_files">Allow access to all files</string>
+    <string name="onboarding_allow_note">Android opens its own page. Turn Tidyfox on there, then come back.</string>
     <string name="onboarding_pick_folder">Pick folders instead</string>
-    <string name="onboarding_pick_folder_note">With picked folders, Tidyfox can show and search those files but cannot move, archive or trash them.</string>
+    <string name="onboarding_pick_folder_note">Tidyfox can find files in picked folders, but not move or trash them.</string>
 
     <string name="kind_all">All</string>
     <string name="kind_pdf">PDFs</string>
