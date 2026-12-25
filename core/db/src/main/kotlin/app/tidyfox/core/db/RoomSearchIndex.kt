@@ -39,7 +39,12 @@ internal class RoomSearchIndex(private val db: TidyfoxDatabase) : SearchIndex {
     override suspend fun keywordMatches(query: String): List<KeywordMatch> =
         dao.matches(query).map { KeywordMatch(it.chunkId, it.fileId, it.matchInfo) }
 
-    override suspend fun chunks(ids: List<Long>): List<SearchChunk> = dao.chunks(ids).map { it.toModel() }
+    override suspend fun chunks(ids: List<Long>): List<SearchChunk> = ids.chunked(MAX_IDS).flatMap { dao.chunks(it) }.map { it.toModel() }
 
     private fun ChunkEntity.toModel() = SearchChunk(id, fileId, page, text)
+
+    private companion object {
+        /** SQLite on Android 11 takes 999 values in one query. */
+        const val MAX_IDS = 900
+    }
 }

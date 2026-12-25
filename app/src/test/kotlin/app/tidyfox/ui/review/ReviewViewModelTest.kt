@@ -8,6 +8,7 @@ import app.tidyfox.actions.FilePlan
 import app.tidyfox.actions.FileSafetyViolation
 import app.tidyfox.actions.PlannedFile
 import app.tidyfox.core.model.ActionReason
+import app.tidyfox.core.model.ActionType
 import app.tidyfox.ui.FakeFileActionExecutor
 import app.tidyfox.ui.FakeFileScanScheduler
 import app.tidyfox.ui.FakeStorageRoots
@@ -50,7 +51,7 @@ class ReviewViewModelTest {
         val planId = plan?.let(drafts::put) ?: "missing"
         return ReviewViewModel(
             SavedStateHandle(mapOf(ReviewViewModel.KEY_PLAN_ID to planId)),
-            drafts, executor, FakeStorageRoots(listOf(temp.root)), scheduler, clock,
+            drafts, executor, FakeStorageRoots(listOf(temp.root)), scheduler, clock, UnconfinedTestDispatcher(),
         )
     }
 
@@ -178,5 +179,39 @@ class ReviewViewModelTest {
         vm.confirm()
 
         assertThat(executor.lastPlan).isNull()
+    }
+
+    @Test
+    fun aMoveKeepsBothFilesWhenTheNameIsTaken() {
+        File(temp.root, "Documents/Physics").mkdirs()
+        File(temp.root, "Documents/Physics/a.pdf").writeText("x")
+        val files = listOf(docFile(1, name = "a.pdf"), docFile(2, name = "A.pdf"), docFile(3, name = "b.pdf"))
+        val vm = viewModel(FilePlan.pickedByHand(FileOperation.Move("Documents/Physics"), files))
+        assertThat(vm.reviewing.choices).containsExactly(ReviewOperation.MOVE)
+
+        vm.confirm()
+
+        val move = executor.lastPlan!!.operation as FileOperation.Move
+        assertThat(move.toFolder).isEqualTo(File(temp.root, "Documents/Physics").path)
+        assertThat(move.newNames[1]).isEqualTo("a (2).pdf")
+        assertThat(move.newNames[2]!!.lowercase()).isEqualTo("a (3).pdf")
+        assertThat(move.newNames[3]).isEqualTo("b.pdf")
+    }
+
+    @Test
+    fun aMoveNeedsAFolderName() {
+        val vm = viewModel(FilePlan.pickedByHand(FileOperation.Move("Documents/Physics"), listOf(docFile(1))))
+
+        vm.setFolder("  ")
+
+        assertThat(vm.reviewing.canConfirm).isFalse()
+    }
+
+    @Test
+    fun reviewStartsOnWhatTheUserAskedFor() {
+        val plan = FilePlan.pickedByHand(FileOperation.Trash, listOf(docFile(1)))
+
+        assertThat(viewModel(plan.copy(asked = ActionType.TRASH)).reviewing.operation).isEqualTo(ReviewOperation.TRASH)
+        assertThat(viewModel(plan.copy(asked = ActionType.ARCHIVE)).reviewing.operation).isEqualTo(ReviewOperation.ARCHIVE)
     }
 }

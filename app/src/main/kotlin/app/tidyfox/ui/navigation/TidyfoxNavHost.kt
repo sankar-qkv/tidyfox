@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.tidyfox.BuildConfig
 import app.tidyfox.notify.OpenRequest
+import app.tidyfox.ui.command.CommandRoute
 import app.tidyfox.ui.documents.DocumentsRoute
 import app.tidyfox.ui.downloads.BetterNamesRoute
 import app.tidyfox.ui.downloads.KeepUntilRoute
@@ -59,6 +60,9 @@ sealed interface Destination {
 
     @Serializable data object Search : Destination
 
+    /** A request in the user's own words; [text] is carried out right away, empty asks for one. */
+    @Serializable data class Command(val text: String = "") : Destination
+
     /** One file at the page a search found. */
     @Serializable data class Page(val fileId: Long, val page: Int, val query: String) : Destination
 
@@ -100,6 +104,7 @@ fun TidyfoxNavHost(
                 onDocumentsClick = { nav.navigate(Destination.Documents) },
                 onFileClick = { nav.navigate(Destination.File(it)) },
                 onSearchClick = { nav.navigate(Destination.Search) },
+                onCommand = { nav.navigate(Destination.Command(it)) },
                 onSubjectsClick = { nav.navigate(Destination.Subjects()) },
                 onCopiesClick = { nav.navigate(Destination.Copies) },
                 onOldClick = { nav.navigate(Destination.Subjects(oldOnly = true)) },
@@ -176,6 +181,15 @@ fun TidyfoxNavHost(
                 onResultClick = { fileId, page, query ->
                     nav.navigate(if (page == null) Destination.File(fileId) else Destination.Page(fileId, page, query))
                 },
+            )
+        }
+        composable<Destination.Command> {
+            CommandRoute(
+                onBack = { nav.goBack() },
+                onFileClick = { fileId, page, topic ->
+                    nav.navigate(if (page == null) Destination.File(fileId) else Destination.Page(fileId, page, topic))
+                },
+                onReview = { planId -> nav.navigate(Destination.Review(planId)) },
             )
         }
         composable<Destination.Page> {

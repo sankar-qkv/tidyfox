@@ -2,11 +2,14 @@ package app.tidyfox.index.di
 
 import android.content.Context
 import app.tidyfox.core.common.IoDispatcher
+import app.tidyfox.core.db.FileIndex
 import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.SearchIndex
 import app.tidyfox.core.db.TextIndex
+import app.tidyfox.index.CommandFinder
 import app.tidyfox.index.DocumentSearch
 import app.tidyfox.index.E5Embedder
+import app.tidyfox.index.LibraryCommandFinder
 import app.tidyfox.index.LibraryGrouper
 import app.tidyfox.index.SimilarFiles
 import app.tidyfox.index.VectorBuilder
@@ -59,6 +62,10 @@ object IndexModule {
         }
         return LibraryGrouper(groups, { id -> textIndex.chunks(id).map { it.text } }, searchIndex, lastStamp, dispatcher)
     }
+
+    @Provides
+    fun provideCommandFinder(files: FileIndex, textIndex: TextIndex, groups: GroupIndex, search: DocumentSearch): CommandFinder =
+        LibraryCommandFinder(files, textIndex.observeDocuments(MAX_FILES), groups, search)
 
     @Provides
     fun provideSimilarFiles(groups: GroupIndex, @IoDispatcher dispatcher: CoroutineDispatcher): SimilarFiles = SimilarFiles(groups, dispatcher)

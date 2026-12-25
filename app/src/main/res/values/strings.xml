@@ -331,7 +331,8 @@
     <string name="rename_undone">The old name is back.</string>
     <string name="rename_undo_failed">This could not be undone. The file may have changed since.</string>
     <string name="history_renamed">Renamed</string>
-    <string name="history_moved">Moved to Documents</string>
+    <!-- %1$s is a folder. -->
+    <string name="history_moved">Moved to %1$s</string>
     <string name="history_old_name">From %1$s</string>
     <string name="history_new_name">To %1$s</string>
     <string name="notify_channel_new">New downloads</string>
@@ -347,4 +348,72 @@
     <string name="home_new_button">Answer</string>
     <string name="home_names_button">See suggestions</string>
     <string name="home_due_button">See files</string>
+
+    <!-- Commands -->
+    <string name="command_title">Ask Tidyfox</string>
+    <string name="command_hint">Tell Tidyfox what to find or tidy</string>
+    <string name="command_go">Show files</string>
+    <string name="command_intro">Say what to do and which files: a subject, a type, a date, a size or a folder. You always see the files before anything changes.</string>
+    <string-array name="command_examples">
+        <item>Find slides from last month</item>
+        <item>Archive notes from semester 1</item>
+        <item>Trash PDFs over 50 MB</item>
+        <item>Better names for WhatsApp files</item>
+    </string-array>
+    <string name="command_about">About “%1$s”</string>
+    <string name="command_in">In %1$s</string>
+    <string name="command_copies">Spare copies</string>
+    <string name="command_largest">Largest first</string>
+    <string name="command_at_least">%1$s or more</string>
+    <string name="command_at_most">%1$s or less</string>
+    <string name="command_remove_part">Remove</string>
+    <string name="command_nothing">No file fits. Tap a part above to drop it, or say it another way.</string>
+    <string name="command_choose_subject">Choose a subject to see its files.</string>
+    <string name="command_rename_intro">Each file is renamed on its own, after you check the name.</string>
+    <string name="command_which_subject">Which subject do you mean?</string>
+    <!-- %1$s is a subject, %2$d how many of its files fit. -->
+    <string name="command_subject_choice">%1$s (%2$d)</string>
+    <string name="command_maybe_title">Maybe these too</string>
+    <string name="command_maybe_body">They mention it, but their name and title do not. Tick any you want to add.</string>
+    <string name="command_maybe_rename">They mention it, but their name and title do not.</string>
+    <string name="command_similar_title">Similar files</string>
+    <string name="command_similar_body">They do not have all your words together, but may still be about it.</string>
+    <string name="why_name">In its name or title</string>
+    <string name="why_subject">Subject: %1$s</string>
+    <string name="why_page">Mentioned on page %1$d</string>
+    <string name="action_find">Find</string>
+    <string name="action_move">Move</string>
+    <string name="type_word">Word files</string>
+    <string name="type_text">Text files</string>
+    <string name="type_sheet">Spreadsheets</string>
+    <string name="type_zip">Zip files</string>
+    <string name="type_image">Images</string>
+    <string name="type_video">Videos</string>
+    <string name="type_audio">Audio</string>
+    <string name="type_apk">App installers</string>
+    <string name="place_downloads">Downloads</string>
+    <string name="place_whatsapp">WhatsApp</string>
+    <string name="place_telegram">Telegram</string>
+    <string name="period_semester">Semester %1$d</string>
+    <string name="period_year">Year %1$d</string>
+    <string name="period_this_semester">This semester</string>
+    <string name="period_last_semester">Last semester</string>
+    <!-- Days such as "25 Mar 2027". -->
+    <string name="dates_between">Modified %1$s to %2$s</string>
+    <string name="dates_from">Modified since %1$s</string>
+    <string name="dates_until">Not modified since %1$s</string>
+    <string name="study_title">When did your course begin?</string>
+    <string name="study_body">Tidyfox counts each semester as six months from then. It stays on this phone.</string>
+    <string name="study_change">Change course start</string>
+    <string name="refusal_negated">That says what not to do, so Tidyfox left everything as it is. Say what you want done instead.</string>
+    <string name="refusal_exception">Tidyfox cannot leave out exceptions safely yet. Say which files you do want, then untick any in the list.</string>
+    <string name="refusal_two_actions">Tidyfox does one thing at a time. Ask for the first part, then the second.</string>
+    <string name="refusal_two_periods">Tidyfox takes one semester or year at a time.</string>
+    <string name="refusal_too_broad">That would be every document. Say which ones: a subject, a type, a date, a size or a folder.</string>
+    <string name="refusal_unsupported">Tidyfox can find, archive, move, rename and trash files, but not that.</string>
+    <string name="reason_asked_for">Fits your request</string>
+    <string name="review_move_folder">Folder on main storage</string>
+    <string name="review_move_explain">Tidyfox makes the folder if it is not there. You can undo this from Trash and archive.</string>
+    <string name="review_move_chat">Some of these files are in a chat app\'s folder. The chat may no longer find them after the move.</string>
+    <string name="review_moved_body">You can undo this from Trash and archive.</string>
 </resources>

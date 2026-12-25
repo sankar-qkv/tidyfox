@@ -124,4 +124,25 @@
         <item quantity="one">%,d file has a date.</item>
         <item quantity="other">%,d files have a date.</item>
     </plurals>
+
+    <plurals name="review_confirm_move">
+        <item quantity="one">Move %,d file</item>
+        <item quantity="other">Move %,d files</item>
+    </plurals>
+    <plurals name="review_moved_title">
+        <item quantity="one">Moved %,d file</item>
+        <item quantity="other">Moved %,d files</item>
+    </plurals>
+    <plurals name="command_fits">
+        <item quantity="one">%,d file fits. Nothing changes until you confirm in the next step.</item>
+        <item quantity="other">%,d files fit. Untick any you want to leave out. Nothing changes until you confirm in the next step.</item>
+    </plurals>
+    <plurals name="command_review">
+        <item quantity="one">Review %,d file</item>
+        <item quantity="other">Review %,d files</item>
+    </plurals>
+    <plurals name="command_favorites">
+        <item quantity="one">%,d favorite left out.</item>
+        <item quantity="other">%,d favorites left out.</item>
+    </plurals>
 </resources>

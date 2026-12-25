@@ -59,6 +59,8 @@ data class FilePlan(
     val keepGroups: List<FileKeepGroup> = emptyList(),
     /** What the files have in common, such as a subject's name; review suggests it for the zip. */
     val title: String? = null,
+    /** What the user asked for in words, which review then starts on; null lets review suggest. */
+    val asked: ActionType? = null,
 ) {
     val fileCount: Int get() = items.size
 

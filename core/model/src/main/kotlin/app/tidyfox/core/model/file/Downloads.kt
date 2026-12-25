@@ -14,9 +14,12 @@ object DownloadFolders {
      */
     fun isChatApp(folder: String): Boolean = folder.startsWithAny(chatApps)
 
+    /** True where browsers save files. */
+    fun isDownloads(folder: String): Boolean = folder.startsWithAny(downloads)
+
     /** True where browsers and chat apps save what the user receives. */
     fun receives(folder: String): Boolean = when {
-        folder.startsWithAny(downloads) -> true
+        isDownloads(folder) -> true
         isChatApp(folder) -> folder.lowercase().split('/').none { it in notReceived }
         else -> false
     }

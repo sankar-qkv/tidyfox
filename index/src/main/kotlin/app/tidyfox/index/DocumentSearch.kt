@@ -1,8 +1,11 @@
 package app.tidyfox.index
 
+import app.tidyfox.analyzers.command.TopicWords
+import app.tidyfox.core.db.KeywordMatch
 import app.tidyfox.core.db.SearchChunk
 import app.tidyfox.core.db.SearchIndex
 import app.tidyfox.core.db.VectorProgress
+import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.text.IndexedDoc
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -41,10 +44,11 @@ class DocumentSearch internal constructor(
     /** How much of the library can be found by meaning; the rest is found by word and name. */
     val meaningProgress: Flow<VectorProgress> get() = index.observeVectorProgress()
 
-    suspend fun search(input: String): List<SearchResult> = withContext(dispatcher) {
+    /** Files [accept] turns down take no place in the results. */
+    suspend fun search(input: String, accept: (FileItem) -> Boolean = { true }): List<SearchResult> = withContext(dispatcher) {
         lock.withLock {
             val query = Query.parse(input) ?: return@withLock emptyList()
-            val docs = documents.first().associateBy { it.file.id }
+            val docs = documents.first().filter { accept(it.file) }.associateBy { it.file.id }
 
             val bestByWord = LinkedHashMap<Long, Long>()
             index.keywordMatches(query.fullText)
@@ -67,6 +71,35 @@ class DocumentSearch internal constructor(
                 result(doc, chunkOf[id]?.let(chunks::get), query, copies.getValue(contentKey(doc)) - 1)
             }
         }
+    }
+
+    /**
+     * Every file [accept] takes with a passage that has all the words of one of
+     * the [topics], and the page of the best such passage. Unlike [search] it
+     * has no limit, guesses nothing and lists copies too.
+     */
+    suspend fun mentions(topics: List<TopicWords>, accept: (FileItem) -> Boolean): Map<Long, Int> = withContext(dispatcher) {
+        val accepted = documents.first().filter { accept(it.file) }.mapTo(HashSet()) { it.file.id }
+        val best = HashMap<Long, Pair<Long, Double>>()
+        for (words in topics.flatMap { it.inText }.distinct()) {
+            passagesWith(words).filter { (passage, _) -> passage.fileId in accepted }.forEach { (passage, score) ->
+                best.merge(passage.fileId, passage.chunkId to score) { a, b -> if (b.second > a.second) b else a }
+            }
+        }
+        index.chunks(best.values.map { it.first }).associate { it.fileId to it.page }
+    }
+
+    /** The passages that have every one of [words], singular or plural, with how well they fit. */
+    private suspend fun passagesWith(words: Set<String>): List<Pair<KeywordMatch, Double>> {
+        var passages: Map<Long, Pair<KeywordMatch, Double>>? = null
+        for (word in words) {
+            val hits = index.keywordMatches("\"$word\" OR \"${word}s\"").associate { it.chunkId to (it to Ranking.bm25(it.matchInfo)) }
+            passages = passages?.let { sofar ->
+                sofar.mapNotNull { (id, passage) -> hits[id]?.let { id to (passage.first to passage.second + it.second) } }.toMap()
+            } ?: hits
+            if (passages.isEmpty()) break
+        }
+        return passages.orEmpty().values.toList()
     }
 
     /** Frees the model and the vectors when the person leaves search. */

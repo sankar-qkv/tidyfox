@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,6 +44,7 @@ import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.file.FileKind
 import app.tidyfox.core.model.file.IndexStatus
 import app.tidyfox.core.model.file.KindTotal
+import app.tidyfox.ui.command.CommandExamples
 import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.kindLabel
@@ -59,6 +62,7 @@ fun HomeRoute(
     onDocumentsClick: () -> Unit,
     onFileClick: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    onCommand: (String) -> Unit,
     onSubjectsClick: () -> Unit,
     onCopiesClick: () -> Unit,
     onOldClick: () -> Unit,
@@ -73,6 +77,7 @@ fun HomeRoute(
         state, readOnly, onAllowAllFilesClick, onPickFolderClick, onPickFilesClick, onTrashClick,
         onDocumentsClick, onFileClick, onSearchClick, onSubjectsClick, onCopiesClick, onOldClick,
         onNewFilesClick, onBetterNamesClick, onKeepUntilClick, onTextIndexClick,
+        onCommand = onCommand,
         notificationCard = { NotificationCard() },
     )
 }
@@ -97,6 +102,8 @@ fun HomeScreen(
     onKeepUntilClick: () -> Unit = {},
     /** Debug builds pass this to show the text-index screen; null hides it. */
     onTextIndexClick: (() -> Unit)? = null,
+    /** With a sentence to carry out, or empty to type one. */
+    onCommand: (String) -> Unit = {},
     notificationCard: @Composable () -> Unit = {},
 ) {
     Scaffold(
@@ -127,6 +134,7 @@ fun HomeScreen(
             if (readOnly) {
                 item { ReadOnlyCard(onAllowAllFilesClick, onPickFolderClick) }
             }
+            if (state.fileCount > 0) item { CommandBox(onCommand) }
             item { SummaryCard(state) }
             downloadCards(state.downloads, onNewFilesClick, onKeepUntilClick)
             if (!readOnly && state.fileCount > 0) item { notificationCard() }
@@ -188,6 +196,22 @@ fun HomeScreen(
                 items(state.largest, key = { it.id }) { file -> FileRow(file, Modifier.clickable { onFileClick(file.id) }) }
             }
         }
+    }
+}
+
+/** Looks like the box it opens, so typing starts on the next screen with the keyboard up. */
+@Composable
+private fun CommandBox(onCommand: (String) -> Unit) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+        OutlinedCard(onClick = { onCommand("") }, modifier = Modifier.fillMaxWidth().testTag("commandBox")) {
+            Text(
+                stringResource(R.string.command_hint),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        CommandExamples(onCommand)
     }
 }
 

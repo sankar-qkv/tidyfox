@@ -10,24 +10,31 @@ import app.tidyfox.actions.FileDraftPlans
 import app.tidyfox.actions.FileOperation
 import app.tidyfox.actions.FilePlan
 import app.tidyfox.actions.FileSafetyViolation
+import app.tidyfox.analyzers.command.Folders
+import app.tidyfox.analyzers.names.NameAdvisor
+import app.tidyfox.core.common.IoDispatcher
 import app.tidyfox.core.common.StorageRoots
 import app.tidyfox.core.model.ActionReason
+import app.tidyfox.core.model.ActionType
+import app.tidyfox.core.model.file.DownloadFolders
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.scanner.work.FileScanScheduler
 import app.tidyfox.ui.downloads.today
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.io.File
+import java.time.Clock
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
-import java.time.Clock
-import java.time.LocalDate
-import javax.inject.Inject
+import kotlinx.coroutines.withContext
 
-/** What review can do with the ticked files. Archive comes first: old notes are often worth keeping. */
-enum class ReviewOperation { ARCHIVE, TRASH }
+/** What review can do with the ticked files. Archive comes first: old notes are often worth keeping. A move is only offered when asked for. */
+enum class ReviewOperation { ARCHIVE, TRASH, MOVE }
 
 sealed interface ReviewUiState {
     /** The draft is gone (Android ended the app); nothing was changed. */
@@ -41,13 +48,24 @@ sealed interface ReviewUiState {
         val zipName: String,
         /** Where the zip goes, shown under the name: "Archive" on main storage. */
         val zipFolder: String,
+        /** Where a move puts the files, such as "Documents/Physics"; null when no move was asked for. */
+        val toFolder: String? = null,
         val busy: Boolean = false,
         val secondConfirmation: SecondConfirmation? = null,
         val refusal: List<FileSafetyViolation> = emptyList(),
     ) : ReviewUiState {
         val tickedItems: List<FileItem> get() = items.filter { it.id in ticked }
         val tickedBytes: Long get() = tickedItems.sumOf { it.sizeBytes }
-        val canConfirm: Boolean get() = ticked.isNotEmpty() && !busy && (operation == ReviewOperation.TRASH || zipName.isNotBlank())
+        val choices: List<ReviewOperation> get() = if (toFolder == null) listOf(ReviewOperation.ARCHIVE, ReviewOperation.TRASH) else listOf(ReviewOperation.MOVE)
+        val canConfirm: Boolean
+            get() = ticked.isNotEmpty() && !busy && when (operation) {
+                ReviewOperation.TRASH -> true
+                ReviewOperation.ARCHIVE -> zipName.isNotBlank()
+                ReviewOperation.MOVE -> toFolder?.let(Folders::read) != null
+            }
+
+        /** A chat finds its files by place and name, so it loses the ones that move. */
+        val movesChatFiles: Boolean get() = operation == ReviewOperation.MOVE && tickedItems.any { DownloadFolders.isChatApp(it.folder) }
     }
 
     data class SecondConfirmation(val fileCount: Int, val totalBytes: Long)
@@ -70,6 +88,7 @@ class ReviewViewModel @Inject constructor(
     private val roots: StorageRoots,
     private val scanScheduler: FileScanScheduler,
     clock: Clock,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val draft: FilePlan? = savedState.get<String>(KEY_PLAN_ID)?.let(drafts::get)
@@ -83,12 +102,18 @@ class ReviewViewModel @Inject constructor(
         val ticked = savedState.get<LongArray>(KEY_TICKED)?.toSet() ?: plan.ids
         val operation = savedState.get<String>(KEY_OPERATION)?.let(ReviewOperation::valueOf) ?: suggestedOperation(plan)
         val zipName = savedState.get<String>(KEY_ZIP) ?: freeZipName(plan.title?.let(::asFileName) ?: "Tidyfox $today")
-        return ReviewUiState.Reviewing(plan.items.map { it.file }, plan.items.associate { it.file.id to it.reason }, ticked, operation, zipName, ARCHIVE_FOLDER)
+        val toFolder = savedState.get<String>(KEY_FOLDER) ?: (plan.operation as? FileOperation.Move)?.toFolder
+        return ReviewUiState.Reviewing(plan.items.map { it.file }, plan.items.associate { it.file.id to it.reason }, ticked, operation, zipName, ARCHIVE_FOLDER, toFolder)
     }
 
     /** Another file still holds a copy's text, or the user said they would be done with it: nothing to keep in a zip. */
-    private fun suggestedOperation(plan: FilePlan): ReviewOperation =
-        if (plan.items.all { it.reason == ActionReason.COPY || it.reason == ActionReason.KEEP_DATE_PASSED }) ReviewOperation.TRASH else ReviewOperation.ARCHIVE
+    private fun suggestedOperation(plan: FilePlan): ReviewOperation = when {
+        plan.operation is FileOperation.Move -> ReviewOperation.MOVE
+        plan.asked == ActionType.TRASH -> ReviewOperation.TRASH
+        plan.asked == ActionType.ARCHIVE -> ReviewOperation.ARCHIVE
+        plan.items.all { it.reason == ActionReason.COPY || it.reason == ActionReason.KEEP_DATE_PASSED } -> ReviewOperation.TRASH
+        else -> ReviewOperation.ARCHIVE
+    }
 
     /** A subject's name without the characters a file name cannot have. */
     private fun asFileName(title: String): String? =
@@ -110,19 +135,26 @@ class ReviewViewModel @Inject constructor(
         it.copy(zipName = name, refusal = emptyList())
     }
 
+    fun setFolder(folder: String) = updateReviewing {
+        savedState[KEY_FOLDER] = folder
+        it.copy(toFolder = folder, refusal = emptyList())
+    }
+
     fun dismissSecondConfirmation() = updateReviewing { it.copy(secondConfirmation = null) }
 
     fun confirm(secondConfirmationGiven: Boolean = false) {
         val state = _uiState.value as? ReviewUiState.Reviewing ?: return
         val base = draft ?: return
         if (!state.canConfirm) return
-        val operation = when (state.operation) {
-            ReviewOperation.TRASH -> FileOperation.Trash
-            ReviewOperation.ARCHIVE -> FileOperation.Archive(zipPath(state.zipName))
-        }
         _uiState.value = state.copy(busy = true, secondConfirmation = null, refusal = emptyList())
         viewModelScope.launch {
-            _uiState.value = when (val outcome = executor.execute(base.only(state.ticked).copy(operation = operation), secondConfirmationGiven)) {
+            val ticked = base.only(state.ticked)
+            val plan = when (state.operation) {
+                ReviewOperation.TRASH -> ticked.copy(operation = FileOperation.Trash)
+                ReviewOperation.ARCHIVE -> ticked.copy(operation = FileOperation.Archive(zipPath(state.zipName)))
+                ReviewOperation.MOVE -> moveTo(ticked, checkNotNull(state.toFolder?.let(Folders::read)))
+            }
+            _uiState.value = when (val outcome = executor.execute(plan, secondConfirmationGiven)) {
                 is ActionOutcome.Refused -> state.copy(busy = false, refusal = outcome.violations)
                 is ActionOutcome.NeedsSecondConfirmation ->
                     state.copy(busy = false, secondConfirmation = ReviewUiState.SecondConfirmation(outcome.fileCount, outcome.totalBytes))
@@ -151,6 +183,20 @@ class ReviewViewModel @Inject constructor(
         return File(checkNotNull(archiveFolder) { "No storage volume" }, fileName).path
     }
 
+    /**
+     * Files already in the folder stay out of the plan, and a file whose name
+     * is taken there, or by another file of the plan, gets "name (2)".
+     */
+    private suspend fun moveTo(plan: FilePlan, relativeFolder: String): FilePlan = withContext(ioDispatcher) {
+        val folder = File(checkNotNull(roots.volumes().firstOrNull()) { "No storage volume" }, relativeFolder)
+        val moving = plan.items.filterNot { File(it.file.path).parentFile?.path.equals(folder.path, ignoreCase = true) }
+        val taken = HashSet<String>()
+        val names = moving.associate { (file) ->
+            file.id to NameAdvisor.freeName(file.name) { it.lowercase() in taken || File(folder, it).exists() }.also { taken += it.lowercase() }
+        }
+        plan.copy(operation = FileOperation.Move(folder.path, names), items = moving)
+    }
+
     /** "Tidyfox 2026-12-21", or "... (2)" when that zip already exists; never a name that would be refused. */
     private fun freeZipName(base: String): String = generateSequence(1) { it + 1 }
         .map { n -> if (n == 1) base else "$base ($n)" }
@@ -167,5 +213,6 @@ class ReviewViewModel @Inject constructor(
         private const val KEY_TICKED = "ticked"
         private const val KEY_OPERATION = "operation"
         private const val KEY_ZIP = "zip_name"
+        private const val KEY_FOLDER = "to_folder"
     }
 }

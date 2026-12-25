@@ -56,6 +56,7 @@ fun ReviewRoute(onBack: () -> Unit, onDone: () -> Unit, viewModel: ReviewViewMod
         onToggle = viewModel::toggle,
         onOperation = viewModel::setOperation,
         onZipName = viewModel::setZipName,
+        onFolder = viewModel::setFolder,
         onConfirm = { viewModel.confirm() },
         onConfirmAgain = { viewModel.confirm(secondConfirmationGiven = true) },
         onDismissSecond = viewModel::dismissSecondConfirmation,
@@ -75,6 +76,7 @@ fun ReviewScreen(
     onConfirmAgain: () -> Unit,
     onDismissSecond: () -> Unit,
     onUndo: () -> Unit,
+    onFolder: (String) -> Unit = {},
 ) {
     when (state) {
         ReviewUiState.Expired -> Outcome(
@@ -82,7 +84,7 @@ fun ReviewScreen(
             body = stringResource(R.string.review_expired_body),
             onDone = onBack,
         )
-        is ReviewUiState.Reviewing -> Reviewing(state, onBack, onToggle, onOperation, onZipName, onConfirm, onConfirmAgain, onDismissSecond)
+        is ReviewUiState.Reviewing -> Reviewing(state, onBack, onToggle, onOperation, onZipName, onFolder, onConfirm, onConfirmAgain, onDismissSecond)
         is ReviewUiState.Done -> Outcome(
             title = doneTitle(state.result),
             body = doneBody(state.result),
@@ -109,6 +111,7 @@ private fun Reviewing(
     onToggle: (Long) -> Unit,
     onOperation: (ReviewOperation) -> Unit,
     onZipName: (String) -> Unit,
+    onFolder: (String) -> Unit,
     onConfirm: () -> Unit,
     onConfirmAgain: () -> Unit,
     onDismissSecond: () -> Unit,
@@ -118,7 +121,7 @@ private fun Reviewing(
         bottomBar = { ConfirmBar(state, onConfirm) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            item { OperationChoice(state, onOperation, onZipName) }
+            item { OperationChoice(state, onOperation, onZipName, onFolder) }
             if (state.refusal.isNotEmpty()) {
                 item {
                     Card(
@@ -155,14 +158,14 @@ private fun Reviewing(
 }
 
 @Composable
-private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (ReviewOperation) -> Unit, onZipName: (String) -> Unit) {
+private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (ReviewOperation) -> Unit, onZipName: (String) -> Unit, onFolder: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            ReviewOperation.entries.forEachIndexed { i, op ->
+        if (state.choices.size > 1) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            state.choices.forEachIndexed { i, op ->
                 SegmentedButton(
                     selected = state.operation == op,
                     onClick = { onOperation(op) },
-                    shape = SegmentedButtonDefaults.itemShape(i, ReviewOperation.entries.size),
+                    shape = SegmentedButtonDefaults.itemShape(i, state.choices.size),
                     enabled = !state.busy,
                 ) {
                     Text(stringResource(if (op == ReviewOperation.ARCHIVE) R.string.review_archive else R.string.review_trash))
@@ -183,6 +186,20 @@ private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (Review
                 Text(stringResource(R.string.review_archive_explain, state.zipFolder), style = MaterialTheme.typography.bodyMedium)
             }
             ReviewOperation.TRASH -> Text(stringResource(R.string.review_trash_explain), style = MaterialTheme.typography.bodyMedium)
+            ReviewOperation.MOVE -> {
+                OutlinedTextField(
+                    value = state.toFolder.orEmpty(),
+                    onValueChange = onFolder,
+                    label = { Text(stringResource(R.string.review_move_folder)) },
+                    singleLine = true,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth().testTag("toFolder"),
+                )
+                Text(stringResource(R.string.review_move_explain), style = MaterialTheme.typography.bodyMedium)
+                if (state.movesChatFiles) {
+                    Text(stringResource(R.string.review_move_chat), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }
@@ -205,10 +222,10 @@ private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
                 } else {
                     val n = state.ticked.size
                     Text(
-                        if (state.operation == ReviewOperation.ARCHIVE) {
-                            pluralStringResource(R.plurals.review_confirm_archive, n, n)
-                        } else {
-                            pluralStringResource(R.plurals.review_confirm_trash, n, n)
+                        when (state.operation) {
+                            ReviewOperation.ARCHIVE -> pluralStringResource(R.plurals.review_confirm_archive, n, n)
+                            ReviewOperation.TRASH -> pluralStringResource(R.plurals.review_confirm_trash, n, n)
+                            ReviewOperation.MOVE -> pluralStringResource(R.plurals.review_confirm_move, n, n)
                         },
                     )
                 }
@@ -221,6 +238,7 @@ private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
 private fun reasonLabel(reason: ActionReason?): String = stringResource(
     when (reason) {
         ActionReason.COPY -> R.string.reason_copy
+        ActionReason.ASKED_FOR -> R.string.reason_asked_for
         ActionReason.OLD_SUBJECT -> R.string.reason_old_subject
         ActionReason.KEEP_DATE_PASSED -> R.string.reason_keep_date_passed
         ActionReason.PICKED_BY_HAND, null -> R.string.reason_picked_by_hand
@@ -230,6 +248,7 @@ private fun reasonLabel(reason: ActionReason?): String = stringResource(
 @Composable
 private fun doneTitle(result: FileBatchResult): String = when (result.type) {
     ActionType.ARCHIVE -> pluralStringResource(R.plurals.review_archived_title, result.succeeded, result.succeeded)
+    ActionType.MOVE -> pluralStringResource(R.plurals.review_moved_title, result.succeeded, result.succeeded)
     else -> pluralStringResource(R.plurals.review_trashed_title, result.succeeded, result.succeeded)
 }
 
@@ -237,6 +256,7 @@ private fun doneTitle(result: FileBatchResult): String = when (result.type) {
 private fun doneBody(result: FileBatchResult): String {
     val main = when (result.type) {
         ActionType.ARCHIVE -> stringResource(R.string.review_archived_body)
+        ActionType.MOVE -> stringResource(R.string.review_moved_body)
         else -> stringResource(R.string.review_trashed_body)
     }
     return if (result.failed > 0) {

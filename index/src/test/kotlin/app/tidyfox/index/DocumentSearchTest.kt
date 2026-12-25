@@ -1,5 +1,6 @@
 package app.tidyfox.index
 
+import app.tidyfox.analyzers.command.TopicWords
 import app.tidyfox.core.db.SearchChunk
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.file.IndexStatus
@@ -72,6 +73,21 @@ class DocumentSearchTest {
         assertThat(found.item.file.id).isEqualTo(2)
         assertThat(found.page).isNull()
         assertThat(found.snippet).isEmpty()
+    }
+
+    @Test
+    fun mentionsListCopiesAndNeedEveryWordInOnePassage() = runTest(dispatcher) {
+        assertThat(search.mentions(listOf(TopicWords.of("hotel receipts")!!)) { true }).containsExactly(3L, 2, 4L, 2)
+        assertThat(search.mentions(listOf(TopicWords.of("deadlock introduction")!!)) { true }).isEmpty()
+        assertThat(search.mentions(listOf(TopicWords.of("hotel")!!)) { it.id != 3L }).containsExactly(4L, 2)
+    }
+
+    @Test
+    fun mentionsHaveNoLimit() = runTest(dispatcher) {
+        val many = (1L..120L).map { doc(it, "$it.pdf", it.toInt()) }
+        val all = DocumentSearch(FakeSearchIndex(many.map { SearchChunk(it.file.id, it.file.id, 1, "water cycle") }), flowOf(many), embedder, dispatcher)
+
+        assertThat(all.mentions(listOf(TopicWords.of("water")!!)) { true }).hasSize(120)
     }
 
     @Test

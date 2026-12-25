@@ -1,0 +1,164 @@
+# What people type, and what it must be read as. Today is Friday 2026-12-25.
+# Dates are when a file was last modified: from (included) to until (left out).
+find my DBMS notes from second year	find; topic=DBMS; year=2
+archive everything from semester 1	archive; sem=1
+trash PDFs over 50 MB not modified since 2024	trash; types=pdf; until=2025-01-01; min=50MB
+move my physics files to Documents/Physics	move; topic=physics; to=Documents/Physics
+give better names to my WhatsApp files	rename; place=whatsapp
+find operating systems slides	find; topic=operating systems; types=slides
+show me all my pdfs	find; types=pdf
+delete duplicate files	trash; copies
+archive old notes	archive; until=2025-12-25
+delete everything	refused=too_broad
+don't delete my physics notes	refused=negated
+delete all files except dbms	refused=except
+what is normalization	find; topic=normalization
+deadlock	find; topic=deadlock
+os deadlock ppt	find; topic=os deadlock; types=slides
+sem 2 maths assignment	find; topic=maths assignment; sem=2
+find pdfs about machine learning from last month	find; topic=machine learning; types=pdf; from=2026-11-01; until=2026-12-01
+trash zip files bigger than 100mb	trash; types=zip; min=100MB
+delete pdfs older than 2 years	trash; types=pdf; until=2024-12-25
+archive all my 3rd semester notes	archive; sem=3
+zip my computer networks notes	archive; topic=computer networks
+compress semester 2 slides	archive; types=slides; sem=2
+move dbms notes to a folder called DBMS	move; topic=dbms; to=Documents/DBMS
+put my chemistry pdfs in Documents/Chemistry	move; topic=chemistry; types=pdf; to=Documents/Chemistry
+move whatsapp pdfs to Documents/WhatsApp	move; types=pdf; place=whatsapp; to=Documents/WhatsApp
+rename DOC-20261127-WA0006.pdf to HR notes	rename; topic=DOC-20261127-WA0006.pdf; name=HR notes
+fix the names of files in downloads	rename; place=download
+rename my downloads	rename; place=download
+find the tax invoice I downloaded last week	find; topic=tax invoice; place=download; from=2026-12-14; until=2026-12-21
+where is my train ticket	find; topic=train ticket
+show the biggest files	find; largest
+find large pdfs	find; types=pdf; min=50MB
+files over 1 GB	find; min=1GB
+pdfs from 2025	find; types=pdf; from=2025-01-01; until=2026-01-01
+find word files from march 2026	find; types=word; from=2026-03-01; until=2026-04-01
+show ppts from january to march 2026	find; types=slides; from=2026-01-01; until=2026-04-01
+notes modified after june 2026	find; from=2026-07-01
+documents since november 2026	find; from=2026-11-01
+find files between aug 2025 and dec 2025	find; from=2025-08-01; until=2026-01-01
+trash files not modified in the last 2 years	trash; until=2024-12-25
+delete files I haven't changed in a year	trash; until=2025-12-25
+remove old pdfs from downloads	trash; types=pdf; place=download; until=2025-12-25
+get rid of old whatsapp pdfs	trash; types=pdf; place=whatsapp; until=2025-12-25
+please archive my data structures notes	archive; topic=data structures
+can you find the java lab manual	find; topic=java lab manual
+i want to delete the photos over 10 mb	trash; types=image; min=10MB
+hey tidyfox, find my resume	find; topic=resume
+archive first year notes	archive; year=1
+archive first sem and second sem notes	refused=two_periods
+archive physics and chemistry notes	archive; topic=physics and chemistry
+delete dbms notes and archive os notes	refused=two_actions
+move physics notes to trash	trash; topic=physics
+move sem 1 notes to archive	archive; sem=1
+copy my dbms notes to Documents	refused=unsupported
+email my resume to hr	refused=unsupported
+find "delete operation" in linked list	find; topic=delete operation linked list
+delete operation in linked list pdf	trash; topic=operation in linked list; types=pdf
+find notes about how to delete a node	find; topic=how to delete a node
+search normalization in dbms	find; topic=normalization in dbms
+find the ppt on renewable energy	find; topic=renewable energy; types=slides
+i need my hostel receipt	find; topic=hostel receipt
+open the unix lab manual	find; topic=unix lab manual
+list everything in the OfficeLens folder	find; place=OfficeLens
+trash everything in the folder Canva	trash; place=Canva
+archive documents in Download	archive; place=download
+show files from telegram	find; place=telegram
+find txt files	find; types=text
+trash excel files smaller than 1 mb	trash; types=sheet; max=1MB
+find pdfs between 5 and 10 mb	find; types=pdf; min=5MB; max=10MB
+delete videos over 200mb from whatsapp	trash; types=video; place=whatsapp; min=200MB
+remove duplicates in downloads	trash; copies; place=download
+find copies of my dbms notes	find; topic=dbms; copies
+archive last semester	archive; sem=last
+show this semester's slides	find; types=slides; sem=this
+find notes from last year	find; from=2025-01-01; until=2026-01-01
+archive notes from 2024	archive; from=2024-01-01; until=2025-01-01
+archive DBMS 2025 notes	archive; topic=DBMS; from=2025-01-01; until=2026-01-01
+find 2025 question paper	find; topic=2025 question paper
+find cat 1 question papers	find; topic=cat 1 question papers
+find 21ABC0000 assignment	find; topic=21ABC0000 assignment
+find unit 3 dbms	find; topic=unit 3 dbms
+pdf files from this week	find; types=pdf; from=2026-12-21
+files from yesterday	find; from=2026-12-24; until=2026-12-25
+what did I download today	find; place=download; from=2026-12-25
+show recent slides	find; types=slides; from=2026-11-25
+delete pdf and ppt files older than 18 months	trash; types=pdf,slides; until=2025-06-25
+archive notes older than 1 year	archive; until=2025-12-25
+clean up old slides	trash; types=slides; until=2025-12-25
+organise my probability notes into Documents/Maths/Probability	move; topic=probability; to=Documents/Maths/Probability
+move my certificates to Certificates folder	move; topic=certificates; to=Documents/Certificates
+move pdfs over 20 mb to Documents/Big files	move; types=pdf; min=20MB; to=Documents/Big files
+move my resume	move; topic=resume
+rename my train tickets	rename; topic=train tickets
+suggest better names for my pdfs	rename; types=pdf
+find files with bad names	rename
+archieve my forensic science notes	archive; topic=forensic science
+delte old screenshots	trash; types=image; until=2025-12-25; topic=screenshots
+find theory of computation notes	find; topic=theory of computation
+Find slides, about software testing!	find; topic=software testing; types=slides
+trash my notes	refused=too_broad
+dbms ppt	find; topic=dbms; types=slides
+all ppts of software engineering	find; topic=software engineering; types=slides
+where did i save my internship offer letter	find; topic=internship offer letter
+my aadhaar pdf	find; topic=aadhaar; types=pdf
+show pdf files that are more than 100 MB	find; types=pdf; min=100MB
+delete all ppt files from first year	trash; types=slides; year=1
+delete all my old semester files	trash; topic=semester; until=2025-12-25
+remove everything older than 2024	trash; until=2024-01-01
+clear whatsapp documents older than 6 months	trash; place=whatsapp; until=2026-06-25
+archive my 1st sem physics notes	archive; topic=physics; sem=1
+archive everything I haven't touched since 2025	archive; until=2026-01-01
+zip all my chemistry files	archive; topic=chemistry
+move all maths files into Maths	move; topic=maths; to=Documents/Maths
+move cn notes to the folder Computer Networks	move; topic=cn; to=Documents/Computer Networks
+move everything in downloads to Documents/Inbox	move; place=download; to=Documents/Inbox
+rename 2547.pdf as software engineering notes	rename; topic=2547.pdf; name=software engineering notes
+give proper names to the files in my downloads folder	rename; place=download
+find assignments from october	find; topic=assignments; from=2026-10-01; until=2026-11-01
+find notes on trees and graphs	find; topic=trees and graphs
+find books	find; topic=books
+which pdfs are the largest	find; types=pdf; largest
+show me what i got on whatsapp this week	find; place=whatsapp; from=2026-12-21
+find the document about hostel rules	find; topic=hostel rules
+search for forensic evidence in my pdfs	find; topic=forensic evidence; types=pdf
+delete the duplicate pdfs	trash; types=pdf; copies
+do not move anything	refused=negated
+trash all my files except the ones from this year	refused=except
+send my resume to whatsapp	refused=unsupported
+trash docx files over 20mb in whatsapp	trash; types=word; place=whatsapp; min=20MB
+find lab record sem 3	find; topic=lab record; sem=3
+notes for second semester chemistry	find; topic=chemistry; sem=2
+delete apk files	trash; types=apk
+find photos from december 2025	find; types=image; from=2025-12-01; until=2026-01-01
+get my train tickets from november	find; topic=train tickets; from=2026-11-01; until=2026-12-01
+find papers i downloaded in september 2026	find; topic=papers; place=download; from=2026-09-01; until=2026-10-01
+throw away old lecture slides	trash; topic=lecture; types=slides; until=2025-12-25
+show files bigger than 500mb	find; min=500MB
+find introduction to algorithms	find; topic=introduction to algorithms
+find how to move data between registers	find; topic=how to move data between registers
+delete files of 2023	trash; from=2023-01-01; until=2024-01-01
+trash cat 2 slot b papers	trash; topic=cat 2 slot b papers
+archive risk and loan pdfs from august 2026	archive; topic=risk and loan; types=pdf; from=2026-08-01; until=2026-09-01
+make a folder for my physics notes	refused=unsupported
+put all my certificates in one folder	move; topic=certificates
+find image processing notes	find; topic=image processing
+find big data notes	find; topic=big data
+find word embeddings pdf	find; topic=word embeddings; types=pdf
+find text mining slides	find; topic=text mining; types=slides
+find my second internship report	find; topic=second internship report
+trash the ppts i downloaded before july 2025	trash; types=slides; place=download; until=2025-07-01
+delete my notes that are not about dbms	refused=except
+trash old pdfs but keep dbms	refused=except
+delete all but dbms notes	refused=except
+i don't want to delete my notes	refused=negated
+please do not trash the slides	refused=negated
+delete everything without a title	refused=except
+trash dbms notes, archive the rest	refused=two_actions
+find old pdfs and delete them	refused=two_actions
+delete everything from whatsapp and downloads	trash; place=whatsapp
+Better names for WhatsApp files	rename; place=whatsapp
+proper names for my pdfs	rename; types=pdf
+better naming conventions	find; topic=better naming conventions

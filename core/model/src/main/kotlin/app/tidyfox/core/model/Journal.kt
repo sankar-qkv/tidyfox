@@ -23,6 +23,9 @@ enum class ActionReason {
     /** Part of a subject whose files were all last modified over a year ago. */
     OLD_SUBJECT,
 
+    /** What the user typed describes this file. */
+    ASKED_FOR,
+
     /** The day the user said they might be done with it has come. */
     KEEP_DATE_PASSED,
 }

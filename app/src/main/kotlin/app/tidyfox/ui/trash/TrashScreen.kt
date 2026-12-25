@@ -103,7 +103,11 @@ private fun RenameCard(batch: FileBatch, undoing: Boolean, onUndo: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                stringResource(if (batch.type == ActionType.MOVE) R.string.history_moved else R.string.history_renamed),
+                if (batch.type == ActionType.MOVE) {
+                    stringResource(R.string.history_moved, File(entry.afterPath.orEmpty()).parentFile?.name.orEmpty())
+                } else {
+                    stringResource(R.string.history_renamed)
+                },
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
@@ -111,8 +115,12 @@ private fun RenameCard(batch: FileBatch, undoing: Boolean, onUndo: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(stringResource(R.string.history_old_name, entry.displayName), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.history_new_name, File(entry.afterPath.orEmpty()).name), style = MaterialTheme.typography.bodyMedium)
+            if (batch.entries.size > 1) {
+                Text(pluralStringResource(R.plurals.file_count, batch.entries.size, batch.entries.size), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(stringResource(R.string.history_old_name, entry.displayName), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.history_new_name, File(entry.afterPath.orEmpty()).name), style = MaterialTheme.typography.bodyMedium)
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 FilledTonalButton(onClick = onUndo, enabled = !undoing) { Text(stringResource(R.string.action_undo)) }
             }

@@ -44,9 +44,9 @@ import app.tidyfox.R
 import app.tidyfox.actions.photos.PhotoSafetyViolation
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.ui.common.BackTopBar
+import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.photos.common.ConsentEffect
 import app.tidyfox.ui.photos.common.MediaTile
-import app.tidyfox.ui.common.fileSize
 
 @Composable
 fun PhotoReviewRoute(
@@ -249,7 +249,7 @@ private fun Outcome(
 
 @Composable
 private fun ActionReason.label(): String = when (this) {
-    ActionReason.PICKED_BY_HAND, ActionReason.COPY, ActionReason.OLD_SUBJECT, ActionReason.KEEP_DATE_PASSED ->
+    ActionReason.PICKED_BY_HAND, ActionReason.COPY, ActionReason.OLD_SUBJECT, ActionReason.KEEP_DATE_PASSED, ActionReason.ASKED_FOR ->
         stringResource(R.string.reason_picked_by_hand)
 }
 
