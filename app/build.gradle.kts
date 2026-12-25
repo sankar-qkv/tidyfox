@@ -13,9 +13,23 @@ android {
         applicationId = "app.tidyfox"
         versionCode = 1
         versionName = "0.1.0"
-        // The search engine is native code. Every phone with Android 11 or later runs one of these.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
+
+    // The search engine is native code. Every phone with Android 11 or later runs one of these.
+    val phoneTypes = arrayOf("arm64-v8a", "armeabi-v7a")
+    if (providers.gradleProperty("tidyfox.splitApks").orNull.toBoolean()) {
+        // One smaller APK per phone type, for downloads outside an app store.
+        splits.abi {
+            isEnable = true
+            reset()
+            include(*phoneTypes)
+        }
+    } else {
+        defaultConfig.ndk.abiFilters += phoneTypes
+    }
+
+    // Tables for ciphers that no PDF uses.
+    packaging.resources.excludes += "org/bouncycastle/pqc/**"
 
     // BuildConfig.DEBUG shows the text-index debug screen in debug builds only.
     buildFeatures {
