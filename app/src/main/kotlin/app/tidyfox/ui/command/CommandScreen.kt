@@ -7,41 +7,28 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,12 +39,15 @@ import app.tidyfox.analyzers.command.CommandAction
 import app.tidyfox.analyzers.command.Refusal
 import app.tidyfox.index.FoundFile
 import app.tidyfox.index.WhyFound
-import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.folderLabel
 import app.tidyfox.ui.downloads.NameChange
 import app.tidyfox.ui.downloads.RenameHost
 import app.tidyfox.ui.downloads.suggestedName
+import app.tidyfox.ui.dusk.AskField
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.Papers
+import app.tidyfox.ui.dusk.WideButton
 import app.tidyfox.ui.preview.DocCard
 
 @Composable
@@ -107,14 +97,17 @@ fun CommandScreen(
     onBack: () -> Unit,
 ) {
     val reviews = state.changesFiles && state.command?.action != CommandAction.RENAME && state.matches.files.size + state.matches.maybe.size > 0
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.command_title), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { if (reviews) ReviewBar(state.tickedFiles.size, onReview) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { CommandField(text, onTextChange, onSubmit) }
-            if (state.isLooking) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+    DuskSheetScreen(
+        title = commandTitle(state),
+        onBack = onBack,
+        note = if (reviews) stringResource(R.string.command_nothing_yet) else null,
+        papers = Papers.Row(sheetsFor(state)),
+        bottomBar = if (reviews) ({ ReviewButton(state.tickedFiles.size, onReview) }) else null,
+        snackbar = { SnackbarHost(snackbar) },
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)) {
+            item { AskField(text, onTextChange, onSubmit, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+            if (state.isLooking) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
             state.refusal?.let { why -> item { Note(stringResource(refusalText(why))) } }
             val command = state.command
             when {
@@ -130,6 +123,32 @@ fun CommandScreen(
     }
 }
 
+/** The answer in one line: how many files are found, or would change. */
+@Composable
+private fun commandTitle(state: CommandUiState): String {
+    val action = state.command?.action
+    val found = state.files.size
+    val ticked = state.tickedFiles.size
+    return when {
+        state.refusal != null -> stringResource(R.string.command_refused_title)
+        action == null -> stringResource(R.string.home_question)
+        state.isLooking || state.needsStudyStart -> stringResource(R.string.command_looking)
+        state.asksWhichSubject && found == 0 -> stringResource(R.string.command_which_subject)
+        state.failed || found + state.matches.maybe.size == 0 -> stringResource(R.string.command_none_title)
+        action == CommandAction.ARCHIVE -> pluralStringResource(R.plurals.files_to_archive, ticked, ticked)
+        action == CommandAction.TRASH -> pluralStringResource(R.plurals.files_to_trash, ticked, ticked)
+        action == CommandAction.MOVE -> pluralStringResource(R.plurals.files_to_move, ticked, ticked)
+        action == CommandAction.RENAME -> pluralStringResource(R.plurals.files_to_rename, found, found)
+        else -> pluralStringResource(R.plurals.files_found, found, found)
+    }
+}
+
+private fun sheetsFor(state: CommandUiState): Int = when {
+    state.isLooking -> 0
+    state.changesFiles && state.command?.action != CommandAction.RENAME -> state.tickedFiles.size
+    else -> state.files.size
+}
+
 private fun LazyListScope.answer(
     state: CommandUiState,
     command: Command,
@@ -140,18 +159,13 @@ private fun LazyListScope.answer(
 ) {
     if (state.asksWhichSubject) item { WhichSubject(state, onToggleSubject) }
     val files = state.files
-    item {
-        val count = files.size
-        Note(
-            when {
-                count == 0 && state.asksWhichSubject -> stringResource(R.string.command_choose_subject)
-                count == 0 -> stringResource(R.string.command_nothing)
-                command.action == CommandAction.FIND -> pluralStringResource(R.plurals.file_count, count, count)
-                command.action == CommandAction.RENAME -> stringResource(R.string.command_rename_intro)
-                else -> pluralStringResource(R.plurals.command_fits, count, count)
-            },
-        )
+    val note = when {
+        files.isEmpty() && state.asksWhichSubject -> R.string.command_choose_subject
+        files.isEmpty() -> R.string.command_nothing
+        command.action == CommandAction.RENAME -> R.string.command_rename_intro
+        else -> null
     }
+    if (note != null) item { Note(stringResource(note)) }
     if (state.matches.favoritesLeftOut > 0) {
         item { Note(pluralStringResource(R.plurals.command_favorites, state.matches.favoritesLeftOut, state.matches.favoritesLeftOut)) }
     }
@@ -191,29 +205,6 @@ private fun FoundRow(
     else -> TickRow(found, ticked, onToggle)
 }
 
-@Composable
-private fun CommandField(text: String, onTextChange: (String) -> Unit, onSubmit: (String) -> Unit) {
-    val focus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { if (text.isEmpty()) focus.requestFocus() }
-    fun send() {
-        keyboard?.hide()
-        onSubmit(text)
-    }
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = onTextChange,
-            placeholder = { Text(stringResource(R.string.command_hint)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { send() }),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("command"),
-        )
-        FilledTonalButton(onClick = ::send, enabled = text.isNotBlank()) { Text(stringResource(R.string.command_go)) }
-    }
-}
-
 /** Sentences to start from; also shown when a command was refused. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -226,7 +217,7 @@ private fun Examples(onSubmit: (String) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun CommandExamples(onClick: (String) -> Unit) {
+private fun CommandExamples(onClick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         stringArrayResource(R.array.command_examples).forEach { example -> SuggestionChip(onClick = { onClick(example) }, label = { Text(example) }) }
     }
@@ -236,7 +227,6 @@ internal fun CommandExamples(onClick: (String) -> Unit) {
 @Composable
 private fun WhichSubject(state: CommandUiState, onToggleSubject: (Long) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Text(stringResource(R.string.command_which_subject), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.matches.subjects.forEach { subject ->
                 val count = state.matches.files.count { (it.why as? WhyFound.InSubject)?.subject?.id == subject.id }
@@ -283,14 +273,8 @@ private fun whyText(found: FoundFile): String {
 }
 
 @Composable
-private fun ReviewBar(count: Int, onReview: () -> Unit) {
-    Surface(tonalElevation = 3.dp) {
-        Button(
-            onClick = onReview,
-            enabled = count > 0,
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).testTag("review"),
-        ) { Text(pluralStringResource(R.plurals.command_review, count, count)) }
-    }
+private fun ReviewButton(count: Int, onReview: () -> Unit) {
+    WideButton(onReview, Modifier.testTag("review"), enabled = count > 0) { Text(pluralStringResource(R.plurals.command_review, count, count)) }
 }
 
 @Composable

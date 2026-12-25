@@ -1,39 +1,50 @@
 package app.tidyfox.ui.review
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,10 +52,21 @@ import app.tidyfox.R
 import app.tidyfox.actions.FileBatchResult
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
-import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.DuskTitle
+import app.tidyfox.ui.dusk.MAX_PILE
+import app.tidyfox.ui.dusk.PILE_HEIGHT
+import app.tidyfox.ui.dusk.PaperField
+import app.tidyfox.ui.dusk.Papers
+import app.tidyfox.ui.dusk.PileStep
+import app.tidyfox.ui.dusk.WideButton
+import app.tidyfox.ui.dusk.duskBackground
+import app.tidyfox.ui.theme.MatchNavigationBar
+import app.tidyfox.ui.theme.OnDuskTheme
+import kotlin.math.min
 
 @Composable
 fun ReviewRoute(onBack: () -> Unit, onDone: () -> Unit, viewModel: ReviewViewModel = hiltViewModel()) {
@@ -91,6 +113,7 @@ fun ReviewScreen(
             onDone = onDone,
             onUndo = if (state.result.succeeded > 0) onUndo else null,
             undoing = state.undoing,
+            tidied = state.result.succeeded,
         )
         is ReviewUiState.Undone -> Outcome(
             title = pluralStringResource(R.plurals.review_undone_title, state.result.succeeded, state.result.succeeded),
@@ -116,11 +139,19 @@ private fun Reviewing(
     onConfirmAgain: () -> Unit,
     onDismissSecond: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.review_title), onBack) },
-        bottomBar = { ConfirmBar(state, onConfirm) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+    val ticked = state.ticked.size
+    DuskSheetScreen(
+        title = when (state.operation) {
+            ReviewOperation.ARCHIVE -> pluralStringResource(R.plurals.files_to_archive, ticked, ticked)
+            ReviewOperation.TRASH -> pluralStringResource(R.plurals.files_to_trash, ticked, ticked)
+            ReviewOperation.MOVE -> pluralStringResource(R.plurals.files_to_move, ticked, ticked)
+        },
+        onBack = onBack,
+        note = pluralStringResource(R.plurals.review_ticked_of_size, state.items.size, ticked, state.items.size, fileSize(state.tickedBytes)),
+        papers = Papers.Row(ticked),
+        bottomBar = { ConfirmButton(state, onConfirm) },
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
             item { OperationChoice(state, onOperation, onZipName, onFolder) }
             if (state.refusal.isNotEmpty()) {
                 item {
@@ -205,31 +236,19 @@ private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (Review
 }
 
 @Composable
-private fun ConfirmBar(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
-    Surface(tonalElevation = 3.dp) {
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+private fun ConfirmButton(state: ReviewUiState.Reviewing, onConfirm: () -> Unit) {
+    WideButton(onConfirm, Modifier.testTag("confirm"), enabled = state.canConfirm) {
+        if (state.busy) {
+            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        } else {
+            val n = state.ticked.size
             Text(
-                pluralStringResource(R.plurals.review_ticked_of_size, state.items.size, state.ticked.size, state.items.size, fileSize(state.tickedBytes)),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
+                when (state.operation) {
+                    ReviewOperation.ARCHIVE -> pluralStringResource(R.plurals.review_confirm_archive, n, n)
+                    ReviewOperation.TRASH -> pluralStringResource(R.plurals.review_confirm_trash, n, n)
+                    ReviewOperation.MOVE -> pluralStringResource(R.plurals.review_confirm_move, n, n)
+                },
             )
-            Button(onClick = onConfirm, enabled = state.canConfirm, modifier = Modifier.testTag("confirm")) {
-                if (state.busy) {
-                    CircularProgressIndicator(Modifier.padding(2.dp), strokeWidth = 2.dp)
-                } else {
-                    val n = state.ticked.size
-                    Text(
-                        when (state.operation) {
-                            ReviewOperation.ARCHIVE -> pluralStringResource(R.plurals.review_confirm_archive, n, n)
-                            ReviewOperation.TRASH -> pluralStringResource(R.plurals.review_confirm_trash, n, n)
-                            ReviewOperation.MOVE -> pluralStringResource(R.plurals.review_confirm_move, n, n)
-                        },
-                    )
-                }
-            }
         }
     }
 }
@@ -266,20 +285,56 @@ private fun doneBody(result: FileBatchResult): String {
     }
 }
 
+/** How it went. The sheets of [tidied] files stack up, and the stack turns into the fox. */
 @Composable
-private fun Outcome(title: String, body: String, onDone: () -> Unit, onUndo: (() -> Unit)? = null, undoing: Boolean = false) {
-    Surface(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-                Text(body, style = MaterialTheme.typography.bodyLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (onUndo != null) {
-                        OutlinedButton(onClick = onUndo, enabled = !undoing) { Text(stringResource(R.string.action_undo)) }
-                    }
-                    Button(onClick = onDone, enabled = !undoing) { Text(stringResource(R.string.action_done)) }
+private fun Outcome(title: String, body: String, onDone: () -> Unit, onUndo: (() -> Unit)? = null, undoing: Boolean = false, tidied: Int = 0) = OnDuskTheme {
+    MatchNavigationBar()
+    BoxWithConstraints(Modifier.fillMaxSize().duskBackground()) {
+        val height = maxHeight
+        val stacked = tidied > 0 && height >= 600.dp
+        PaperField(if (stacked) Papers.Pile(tidied) else Papers.Loose(0.45f), Modifier.fillMaxSize(), start = Papers.Row(tidied))
+        if (stacked) StackedFox(tidied, top = height * PILE_HEIGHT)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(
+                Modifier.padding(top = height * if (stacked) 0.44f else 0.3f, bottom = 24.dp, start = 12.dp, end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                DuskTitle(title)
+                Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                WideButton(onDone, enabled = !undoing) { Text(stringResource(R.string.action_done)) }
+                if (onUndo != null) {
+                    WideButton(onUndo, enabled = !undoing, colors = ButtonDefaults.filledTonalButtonColors()) { Text(stringResource(R.string.action_undo)) }
                 }
             }
         }
     }
 }
+
+/** Lands on the top sheet of the pile once the sheets are there. */
+@Composable
+private fun BoxScope.StackedFox(sheets: Int, top: Dp) {
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(durationMillis = 450, delayMillis = 850)) }
+    Image(
+        painterResource(R.drawable.ic_fox),
+        contentDescription = null,
+        Modifier
+            .align(Alignment.TopCenter)
+            .offset(y = top - PileStep * (min(sheets, MAX_PILE) - 1) - FoxHeight * 0.6f)
+            .size(FoxHeight * 42 / 62, FoxHeight)
+            .graphicsLayer {
+                alpha = shown.value
+                scaleX = 0.82f + 0.18f * shown.value
+                scaleY = scaleX
+            },
+    )
+}
+
+private val FoxHeight = 126.dp

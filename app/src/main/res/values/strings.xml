@@ -112,7 +112,6 @@
     <string name="home_largest_title">Largest files</string>
     <string name="home_pick_title">Clean up by hand</string>
     <string name="home_pick_body">Pick files to archive or move to the trash. You see every file before anything changes, and you can undo it.</string>
-    <string name="home_pick_button">Pick files</string>
     <string name="home_read_only_title">Picked folders are read-only</string>
     <string name="home_read_only_body">Tidyfox can show these files but not archive or trash them. Allow access to all files to clean up.</string>
     <string name="home_add_folder">Add a folder</string>
@@ -178,9 +177,7 @@
     <string name="title_source_first_slide">first slide</string>
     <string name="title_source_heading">heading</string>
     <string name="title_source_file_name">file name</string>
-    <string name="home_documents_title">Your documents</string>
     <string name="home_documents_body">Every PDF, slide deck and note Tidyfox has read, with its first page, a title and its key phrases.</string>
-    <string name="home_documents_button">Browse documents</string>
     <string name="documents_title">Documents</string>
     <string name="documents_empty">No documents have been read yet.</string>
     <string name="documents_empty_reading">Tidyfox is reading your documents. Each one appears here once it is read.</string>
@@ -283,9 +280,6 @@
         <item quantity="one">%1$,d subject not modified for a year · %2$s</item>
         <item quantity="other">%1$,d subjects not modified for a year · %2$s</item>
     </plurals>
-    <string name="home_subjects_button">Browse subjects</string>
-    <string name="home_copies_button">Compare copies</string>
-    <string name="home_old_button">Look through them</string>
 
     <!-- New downloads, better names and keep-until days -->
     <string name="new_title">New files</string>
@@ -345,13 +339,26 @@
     <string name="notify_offer_body">Tidyfox can send a notification when a new document arrives, and on the day you said you would be done with it.</string>
     <string name="notify_offer_allow">Allow notifications</string>
     <string name="notify_offer_not_now">Not now</string>
-    <string name="home_new_button">Answer</string>
-    <string name="home_names_button">See suggestions</string>
-    <string name="home_due_button">See files</string>
+
+    <!-- Home, browse and storage -->
+    <string name="wordmark" translatable="false">tidyfox</string>
+    <string name="home_question">What should we tidy?</string>
+    <string name="browse_open">Browse everything</string>
+    <string name="browse_title">Browse</string>
+    <string name="browse_search_title">Search inside files</string>
+    <string name="browse_search_body">Find a page by its words or by what it means.</string>
+    <string name="browse_trash_body">What Tidyfox changed, each with its undo.</string>
+    <string name="browse_text_index_body">What Tidyfox has read so far.</string>
+    <!-- %1$s is a size such as "17 GB". -->
+    <string name="storage_title">%1$s on this phone</string>
+    <string name="storage_largest">See the largest files</string>
 
     <!-- Commands -->
-    <string name="command_title">Ask Tidyfox</string>
-    <string name="command_hint">Tell Tidyfox what to find or tidy</string>
+    <string name="command_nothing_yet">Nothing changes until you confirm.</string>
+    <string name="command_refused_title">Nothing was changed</string>
+    <string name="command_looking">Looking…</string>
+    <string name="command_none_title">No files found</string>
+    <string name="command_hint">Ask for any file</string>
     <string name="command_go">Show files</string>
     <string name="command_intro">Say what to do and which files: a subject, a type, a date, a size or a folder. You always see the files before anything changes.</string>
     <string-array name="command_examples">

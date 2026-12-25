@@ -1,8 +1,10 @@
 package app.tidyfox
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -20,7 +22,8 @@ class MainActivity : ComponentActivity() {
     private var openRequest by mutableStateOf<OpenRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // The top of every screen is violet, by day and by night.
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // Only for a fresh start: after a rotation the screen it led to is already there.
         if (savedInstanceState == null) openRequest = requestIn(intent)

@@ -1,28 +1,33 @@
 package app.tidyfox.ui.onboarding
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import app.tidyfox.R
+import app.tidyfox.ui.dusk.WideButton
+import app.tidyfox.ui.dusk.duskBackground
+import app.tidyfox.ui.theme.MatchNavigationBar
+import app.tidyfox.ui.theme.OnDuskTheme
 import app.tidyfox.ui.theme.TidyfoxTheme
 
 /**
@@ -30,8 +35,9 @@ import app.tidyfox.ui.theme.TidyfoxTheme
  * picker to anyone who would rather not give it.
  */
 @Composable
-fun OnboardingScreen(onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> Unit) {
-    Surface(Modifier.fillMaxSize()) {
+fun OnboardingScreen(onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> Unit) = OnDuskTheme {
+    MatchNavigationBar()
+    Box(Modifier.fillMaxSize().duskBackground()) {
         Column(
             Modifier
                 .safeDrawingPadding()
@@ -39,7 +45,7 @@ fun OnboardingScreen(onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> 
                 .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(Modifier.height(24.dp))
+            Image(painterResource(R.drawable.ic_fox), contentDescription = null, Modifier.padding(top = 24.dp).size(width = 52.dp, height = 77.dp))
             Text(
                 stringResource(R.string.onboarding_title),
                 style = MaterialTheme.typography.headlineMedium,
@@ -50,10 +56,10 @@ fun OnboardingScreen(onAllowAllFilesClick: () -> Unit, onPickFolderClick: () -> 
             Point(R.string.onboarding_point_read_title, R.string.onboarding_point_read_body)
             Point(R.string.onboarding_point_safe_title, R.string.onboarding_point_safe_body)
             Spacer(Modifier.height(8.dp))
-            Button(onClick = onAllowAllFilesClick, modifier = Modifier.fillMaxWidth()) {
+            WideButton(onAllowAllFilesClick) {
                 Text(stringResource(R.string.onboarding_allow_all_files))
             }
-            OutlinedButton(onClick = onPickFolderClick, modifier = Modifier.fillMaxWidth()) {
+            WideButton(onPickFolderClick, colors = ButtonDefaults.filledTonalButtonColors()) {
                 Text(stringResource(R.string.onboarding_pick_folder))
             }
             Text(

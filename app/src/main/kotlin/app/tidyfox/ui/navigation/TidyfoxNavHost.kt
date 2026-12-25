@@ -1,5 +1,8 @@
 package app.tidyfox.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
@@ -17,7 +20,11 @@ import app.tidyfox.ui.files.PickFilesRoute
 import app.tidyfox.ui.groups.CopiesRoute
 import app.tidyfox.ui.groups.SubjectRoute
 import app.tidyfox.ui.groups.SubjectsRoute
+import app.tidyfox.ui.home.BrowseRoute
 import app.tidyfox.ui.home.HomeRoute
+import app.tidyfox.ui.home.LargestRoute
+import app.tidyfox.ui.home.Place
+import app.tidyfox.ui.home.StorageRoute
 import app.tidyfox.ui.review.ReviewRoute
 import app.tidyfox.ui.search.PageRoute
 import app.tidyfox.ui.search.SearchRoute
@@ -30,6 +37,14 @@ import kotlinx.serialization.Serializable
 /** Type-safe destinations. Review receives only a draft plan's id; the plan stays in memory. */
 sealed interface Destination {
     @Serializable data object Home : Destination
+
+    /** The list of every other place in the app. */
+    @Serializable data object Browse : Destination
+
+    /** How much room each kind of file takes. */
+    @Serializable data object Storage : Destination
+
+    @Serializable data object Largest : Destination
 
     @Serializable data object PickFiles : Destination
 
@@ -93,26 +108,33 @@ fun TidyfoxNavHost(
         nav.navigate(destination) { launchSingleTop = true }
         onOpened()
     }
-    NavHost(navController = nav, startDestination = Destination.Home) {
+    NavHost(
+        navController = nav,
+        startDestination = Destination.Home,
+        // Short, so the sheets of paper seem to carry over from one screen to the next.
+        enterTransition = { fadeIn(tween(FADE_MILLIS)) },
+        exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+    ) {
         composable<Destination.Home> {
             HomeRoute(
                 readOnly = readOnly,
                 onAllowAllFilesClick = onAllowAllFilesClick,
                 onPickFolderClick = onPickFolderClick,
-                onPickFilesClick = { nav.navigate(Destination.PickFiles) },
-                onTrashClick = { nav.navigate(Destination.Trash) },
-                onDocumentsClick = { nav.navigate(Destination.Documents) },
-                onFileClick = { nav.navigate(Destination.File(it)) },
-                onSearchClick = { nav.navigate(Destination.Search) },
                 onCommand = { nav.navigate(Destination.Command(it)) },
-                onSubjectsClick = { nav.navigate(Destination.Subjects()) },
-                onCopiesClick = { nav.navigate(Destination.Copies) },
-                onOldClick = { nav.navigate(Destination.Subjects(oldOnly = true)) },
+                onStorageClick = { nav.navigate(Destination.Storage) },
+                onBrowseClick = { nav.navigate(Destination.Browse) },
                 onNewFilesClick = { nav.navigate(Destination.NewFiles) },
-                onBetterNamesClick = { nav.navigate(Destination.BetterNames) },
                 onKeepUntilClick = { nav.navigate(Destination.KeepUntil) },
-                onTextIndexClick = if (BuildConfig.DEBUG) ({ nav.navigate(Destination.TextIndex) }) else null,
             )
+        }
+        composable<Destination.Browse> {
+            BrowseRoute(readOnly, showTextIndex = BuildConfig.DEBUG, onBack = { nav.goBack() }, onOpen = { nav.navigate(it.destination()) })
+        }
+        composable<Destination.Storage> {
+            StorageRoute(onBack = { nav.goBack() }, onLargestClick = { nav.navigate(Destination.Largest) })
+        }
+        composable<Destination.Largest> {
+            LargestRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
         composable<Destination.PickFiles> {
             PickFilesRoute(
@@ -199,4 +221,20 @@ fun TidyfoxNavHost(
             TitleCheckRoute(onBack = { nav.goBack() }, onFileClick = { nav.navigate(Destination.File(it)) })
         }
     }
+}
+
+private const val FADE_MILLIS = 250
+
+private fun Place.destination(): Destination = when (this) {
+    Place.SEARCH -> Destination.Search
+    Place.DOCUMENTS -> Destination.Documents
+    Place.SUBJECTS -> Destination.Subjects()
+    Place.NEW_FILES -> Destination.NewFiles
+    Place.KEEP_UNTIL -> Destination.KeepUntil
+    Place.COPIES -> Destination.Copies
+    Place.BETTER_NAMES -> Destination.BetterNames
+    Place.OLD_NOTES -> Destination.Subjects(oldOnly = true)
+    Place.PICK_FILES -> Destination.PickFiles
+    Place.TRASH -> Destination.Trash
+    Place.TEXT_INDEX -> Destination.TextIndex
 }

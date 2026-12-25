@@ -1,27 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder fox head, drawn inside the adaptive icon's 66dp safe zone. -->
+<!-- The paper fox, inside the adaptive icon's 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Head and ears -->
-    <path
-        android:fillColor="#FFE07A1F"
-        android:pathData="M30,40 L42,28 L54,42 L66,28 L78,40 L78,58 L54,82 L30,58 Z" />
-    <!-- White cheeks and muzzle -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M30,56 L54,62 L78,56 L54,82 Z" />
-    <!-- Eyes -->
-    <path
-        android:fillColor="#FF2B1B10"
-        android:pathData="M45,50m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
-    <path
-        android:fillColor="#FF2B1B10"
-        android:pathData="M63,50m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
-    <!-- Nose -->
-    <path
-        android:fillColor="#FF2B1B10"
-        android:pathData="M50,74 L58,74 L54,79 Z" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92">
+        <!-- Sheet and ears -->
+        <path
+            android:fillColor="#FFFF9A52"
+            android:pathData="M34,27Q34,23.5 37,25.8L48,34.5H60L71,25.8Q74,23.5 74,27V70L60,84H38Q34,84 34,80Z" />
+        <!-- Muzzle -->
+        <path
+            android:fillColor="#FFF6F0FF"
+            android:pathData="M34,59L54,71L74,59V70L60,84H38Q34,84 34,80Z" />
+        <!-- Folded corner -->
+        <path
+            android:fillColor="#FFB79EE6"
+            android:pathData="M74,70H63Q60,70 60,73V84Z" />
+        <!-- Eyes and nose -->
+        <path
+            android:fillColor="#FF281D3E"
+            android:pathData="M42.1,52a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0Z M60.1,52a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0Z M49.6,65.8H58.4L54,71.2Z" />
+    </group>
 </vector>

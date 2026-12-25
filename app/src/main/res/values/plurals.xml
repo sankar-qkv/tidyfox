@@ -32,8 +32,8 @@
 
     <!-- %2$s is a size. -->
     <plurals name="home_total">
-        <item quantity="one">%1$,d file · %2$s</item>
-        <item quantity="other">%1$,d files · %2$s</item>
+        <item quantity="one">%1$,d file, %2$s</item>
+        <item quantity="other">%1$,d files, %2$s</item>
     </plurals>
     <!-- Quantity follows the total: "1 of 1 file", "2 of 5 files"; %3$s is the size of the ticked files. -->
     <plurals name="review_ticked_of_size">
@@ -133,10 +133,6 @@
         <item quantity="one">Moved %,d file</item>
         <item quantity="other">Moved %,d files</item>
     </plurals>
-    <plurals name="command_fits">
-        <item quantity="one">%,d file fits. Nothing changes until you confirm in the next step.</item>
-        <item quantity="other">%,d files fit. Untick any you want to leave out. Nothing changes until you confirm in the next step.</item>
-    </plurals>
     <plurals name="command_review">
         <item quantity="one">Review %,d file</item>
         <item quantity="other">Review %,d files</item>
@@ -144,5 +140,25 @@
     <plurals name="command_favorites">
         <item quantity="one">%,d favorite left out.</item>
         <item quantity="other">%,d favorites left out.</item>
+    </plurals>
+    <plurals name="files_found">
+        <item quantity="one">%,d file found</item>
+        <item quantity="other">%,d files found</item>
+    </plurals>
+    <plurals name="files_to_archive">
+        <item quantity="one">%,d file to archive</item>
+        <item quantity="other">%,d files to archive</item>
+    </plurals>
+    <plurals name="files_to_trash">
+        <item quantity="one">%,d file to move to trash</item>
+        <item quantity="other">%,d files to move to trash</item>
+    </plurals>
+    <plurals name="files_to_move">
+        <item quantity="one">%,d file to move</item>
+        <item quantity="other">%,d files to move</item>
+    </plurals>
+    <plurals name="files_to_rename">
+        <item quantity="one">%,d file to rename</item>
+        <item quantity="other">%,d files to rename</item>
     </plurals>
 </resources>

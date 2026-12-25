@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,7 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,6 +48,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidyfox.R
 import app.tidyfox.index.SearchResult
+import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.preview.DocThumbnailImage
 
 @Composable
@@ -64,7 +63,6 @@ fun SearchRoute(
 }
 
 /** A search box over the results, best first; each opens at the page that matched. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     query: String,
@@ -75,14 +73,7 @@ fun SearchScreen(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { SearchField(query, onQueryChange) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.navigate_back))
-                    }
-                },
-            )
+            BackTopBar(onBack) { SearchField(query, onQueryChange) }
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {

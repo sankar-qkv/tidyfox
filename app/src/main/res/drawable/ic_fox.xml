@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The logo: a sheet of paper with ears and a folded corner. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="42dp"
+    android:height="62dp"
+    android:viewportWidth="42"
+    android:viewportHeight="62">
+    <group
+        android:translateX="-33"
+        android:translateY="-23">
+        <!-- Sheet and ears -->
+        <path
+            android:fillColor="#FFFF9A52"
+            android:pathData="M34,27Q34,23.5 37,25.8L48,34.5H60L71,25.8Q74,23.5 74,27V70L60,84H38Q34,84 34,80Z" />
+        <!-- Muzzle -->
+        <path
+            android:fillColor="#FFF6F0FF"
+            android:pathData="M34,59L54,71L74,59V70L60,84H38Q34,84 34,80Z" />
+        <!-- Folded corner -->
+        <path
+            android:fillColor="#FFB79EE6"
+            android:pathData="M74,70H63Q60,70 60,73V84Z" />
+        <!-- Eyes and nose -->
+        <path
+            android:fillColor="#FF281D3E"
+            android:pathData="M42.1,52a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0Z M60.1,52a2.9,2.9 0,1 1,5.8 0a2.9,2.9 0,1 1,-5.8 0Z M49.6,65.8H58.4L54,71.2Z" />
+    </group>
+</vector>

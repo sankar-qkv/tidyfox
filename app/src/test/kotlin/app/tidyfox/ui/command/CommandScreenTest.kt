@@ -62,7 +62,7 @@ class CommandScreenTest {
         val similar = FoundFile(IndexedDoc(docFile(2), null), WhyFound.Similar)
         show("dbms", CommandUiState(Command(CommandAction.FIND, topic = "dbms"), matches = CommandMatches(listOf(found), listOf(similar))))
 
-        compose.onNodeWithText("1 file").assertIsDisplayed()
+        compose.onNodeWithText("1 file found").assertIsDisplayed()
         compose.onNodeWithText("Similar files").assertIsDisplayed()
         compose.onNodeWithTag("review").assertDoesNotExist()
     }
