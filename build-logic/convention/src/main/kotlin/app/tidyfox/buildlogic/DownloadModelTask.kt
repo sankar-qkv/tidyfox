@@ -3,14 +3,17 @@ package app.tidyfox.buildlogic
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.SetProperty
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.io.File
+import java.lang.Character.UnicodeScript
 import java.net.URI
 import java.security.MessageDigest
 
@@ -18,7 +21,7 @@ import java.security.MessageDigest
  * Fetches model files at build time and packs them as assets, because they
  * are too large for the repository. The app itself has no network access.
  * Every file must match its pinned SHA-256, so a changed or damaged download
- * fails the build.
+ * fails the build. The model is then cut down to the [scripts] it needs.
  */
 @CacheableTask
 abstract class DownloadModelTask : DefaultTask() {
@@ -30,6 +33,14 @@ abstract class DownloadModelTask : DefaultTask() {
     /** Asset name to "path below [baseUrl]|sha256". */
     @get:Input
     abstract val files: MapProperty<String, String>
+
+    /** Writing systems the model has to read, by their Unicode names; text in others is found by word only. */
+    @get:Input
+    abstract val scripts: SetProperty<String>
+
+    /** Asset name of the model, then of its vocabulary. */
+    @get:Input
+    abstract val trimmed: ListProperty<String>
 
     /** Kept outside the build folder, so a clean build does not download again. */
     @get:Internal
@@ -50,6 +61,10 @@ abstract class DownloadModelTask : DefaultTask() {
             if (!cached.exists() || sha256Of(cached) != sha256) download("${baseUrl.get()}/$path", cached, sha256)
             cached.copyTo(File(assets, name))
         }
+        val (model, vocabulary) = trimmed.get().map { File(assets, it) }
+        val result = VocabularyTrimmer(scripts.get().mapTo(HashSet(), UnicodeScript::valueOf)).trim(model.readBytes(), vocabulary.readBytes())
+        model.writeBytes(result.model)
+        vocabulary.writeBytes(result.vocabulary)
     }
 
     private fun download(url: String, target: File, sha256: String) {

@@ -8,6 +8,12 @@ plugins {
     alias(libs.plugins.tidyfox.hilt)
 }
 
+android {
+    defaultConfig {
+        consumerProguardFiles("consumer-rules.pro")
+    }
+}
+
 dependencies {
     implementation(projects.core.model)
     implementation(projects.core.common)
@@ -25,6 +31,12 @@ val downloadModel = tasks.register<DownloadModelTask>("downloadModel") {
     files = mapOf(
         "e5-small.onnx" to "onnx/model_qint8_avx512_vnni.onnx|dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
         "e5-small.spm" to "onnx/sentencepiece.bpe.model|cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+    )
+    trimmed = listOf("e5-small.onnx", "e5-small.spm")
+    // Letters of Europe and India, and what all scripts share: digits, signs and accents.
+    scripts = setOf(
+        "COMMON", "INHERITED", "LATIN", "GREEK",
+        "DEVANAGARI", "BENGALI", "GURMUKHI", "GUJARATI", "ORIYA", "TAMIL", "TELUGU", "KANNADA", "MALAYALAM",
     )
     downloadCache = File(gradle.gradleUserHomeDir, "caches/tidyfox-models")
 }
