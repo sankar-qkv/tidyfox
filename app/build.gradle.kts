@@ -14,7 +14,7 @@ android {
     defaultConfig {
         applicationId = "app.tidyfox"
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     // The search engine is native code. Every phone with Android 11 or later runs one of these.
@@ -58,7 +58,7 @@ android {
             storeFile = rootProject.file(key.getProperty("storeFile"))
             storePassword = key.getProperty("storePassword")
             keyAlias = key.getProperty("keyAlias")
-            keyPassword = key.getProperty("keyPassword")
+            keyPassword = key.getProperty("keyPassword") ?: storePassword
         }
     }
 
