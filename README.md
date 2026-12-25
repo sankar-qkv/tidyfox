@@ -17,7 +17,7 @@
   <a href="#-build-it-yourself">Build it</a>
 </p>
 
-<p align="center"><a href="media/demo.mp4"><img src="media/demo.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></a></p>
+<p align="center"><a href="media/demo.mp4"><img src="media/demo-landscape.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></a></p>
 
 ## 💬 Try saying
 
