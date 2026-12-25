@@ -162,3 +162,12 @@ delete everything from whatsapp and downloads	trash; place=whatsapp
 Better names for WhatsApp files	rename; place=whatsapp
 proper names for my pdfs	rename; types=pdf
 better naming conventions	find; topic=better naming conventions
+Where did I save my lease agreement?	find; topic=lease agreement
+What do I have about solar panels?	find; topic=solar panels
+I need the slides from last month	find; types=slides; from=2026-11-01; until=2026-12-01
+Which videos are the biggest?	find; types=video; largest
+Please move my train tickets to Documents/Travel	move; topic=train tickets; to=Documents/Travel
+Can you archive the invoices from last year?	archive; topic=invoices; from=2025-01-01; until=2026-01-01
+Get rid of duplicate invoices	trash; topic=invoices; copies
+Help me clean up PDFs over 50 MB	trash; types=pdf; min=50MB
+Give better names to my WhatsApp files	rename; place=whatsapp

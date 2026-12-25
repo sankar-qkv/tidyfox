@@ -17,20 +17,25 @@
   <a href="#-build-it-yourself">Build it</a>
 </p>
 
-<p align="center"><a href="media/demo.mp4"><img src="media/demo-landscape.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></a></p>
+<p align="center"><a href="media/demo.mp4"><img src="media/demo-requests.gif" width="880" alt="Tidyfox answering everyday requests: finding a lease agreement, finding files about solar panels, moving train tickets and archiving last year's invoices"></a></p>
 
 ## 💬 Try saying
 
-No menus to learn. Type it the way you would say it.
+No menus and no keywords to learn. Type it the way you would say it to a friend.
 
-| You type | The fox |
+| You say | The fox |
 | --- | --- |
-| **renewable energy** | finds every file about it, even one called `scan_0042.pdf` |
-| **Find slides from last month** | looks at type and date together |
-| **Move tickets to Documents/Travel** | lines up the tickets and makes the folder |
-| **Archive invoices from last year** | packs them into one zip and checks it |
-| **Trash PDFs over 50 MB** | shows the big ones, you choose which go |
-| **Better names for WhatsApp files** | suggests names you can actually read |
+| *"Where did I save my lease agreement?"* | finds it, whichever folder it is in |
+| *"What do I have about solar panels?"* | reads inside your files, so it even finds `scan_0042.pdf` |
+| *"I need the slides from last month"* | knows what slides are, and when last month was |
+| *"Which videos are the biggest?"* | puts the largest first |
+| *"Please move my train tickets to Documents/Travel"* | lines them up and makes the folder |
+| *"Can you archive the invoices from last year?"* | packs them into one zip and checks it |
+| *"Get rid of duplicate invoices"* | keeps one of each and trashes the spare copies |
+| *"Help me clean up PDFs over 50 MB"* | shows the big ones, you choose which go |
+| *"Give better names to my WhatsApp files"* | suggests names you can actually read |
+
+In a hurry? Just **solar panels** works too.
 
 ## 🦊 How it works
 
