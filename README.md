@@ -1,156 +1,135 @@
 <p align="center"><img src="media/banner.png" alt="Tidyfox: tidy your phone by saying what you need. Fully offline."></p>
 
 <p align="center">
+  <a href="https://github.com/sankar-qkv/tidyfox/releases/latest"><img src="https://img.shields.io/github/v/release/sankar-qkv/tidyfox?color=FF9A52" alt="Latest release"></a>
   <a href="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml"><img src="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
-  <img src="https://img.shields.io/badge/Android-11%2B-FF9A52" alt="Android 11 or later">
-  <img src="https://img.shields.io/badge/internet-never-644F88" alt="Never uses the internet">
+  <img src="https://img.shields.io/badge/Android-11%2B-644F88" alt="Android 11 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-40325C" alt="License: GPL-3.0"></a>
 </p>
 
-<h3 align="center">Your Downloads folder is a mess. Tell the fox.</h3>
-
-<p align="center"><a href="https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk"><b>Download for Android</b></a></p>
-
-<p align="center">
-  <a href="#-try-saying">Try saying</a> &nbsp;|&nbsp;
-  <a href="#-how-it-works">How it works</a> &nbsp;|&nbsp;
-  <a href="#-get-the-app">Get the app</a> &nbsp;|&nbsp;
-  <a href="#-questions">Questions</a> &nbsp;|&nbsp;
-  <a href="#-build-it-yourself">Build it</a>
-</p>
+Tidyfox is an open-source file organizer for Android that understands requests in everyday language. It finds documents by what they say, and moves, archives or trashes files once you have reviewed and confirmed the list. All processing takes place on the device, and the app has no internet permission.
 
 <p align="center"><a href="media/demo.mp4"><img src="media/demo-requests.gif" width="880" alt="Tidyfox answering everyday requests: finding a lease agreement, finding files about solar panels, moving train tickets and archiving last year's invoices"></a></p>
 
-## 💬 Try saying
+<p align="center"><a href="https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk"><img src="https://img.shields.io/badge/Download_for_Android-FF9A52?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download for Android"></a></p>
 
-No menus and no keywords to learn. Type it the way you would say it to a friend.
+<p align="center">Free, for Android 11 and later. No account, no ads, no internet access.<br><a href="https://github.com/sankar-qkv/tidyfox/releases/latest">github.com/sankar-qkv/tidyfox/releases/latest</a></p>
 
-| You say | The fox |
+## Contents
+
+- [Features](#features)
+- [Example requests](#example-requests)
+- [Screenshots](#screenshots)
+- [Installation](#installation)
+- [Privacy and safety](#privacy-and-safety)
+- [Supported files and languages](#supported-files-and-languages)
+- [Building from source](#building-from-source)
+- [Project structure](#project-structure)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+- **Requests in everyday language.** Type, date, size, place and subject are read from one sentence.
+- **Search by words, by meaning and by file name.** Results open at the matching page, and scanned pages are included.
+- **Topics.** Files on the same subject are grouped and named automatically.
+- **Duplicate detection.** Identical files are listed together, separately from files that are only similar.
+- **Name suggestions.** Files such as `scan_0042.pdf` receive a readable name based on their contents, if you accept it.
+- **Storage overview.** The largest files are listed first.
+- **Reminders.** A new download can be given a date after which you no longer need it.
+
+## Example requests
+
+| Request | Result |
 | --- | --- |
-| *"Where did I save my lease agreement?"* | finds it, whichever folder it is in |
-| *"What do I have about solar panels?"* | reads inside your files, so it even finds `scan_0042.pdf` |
-| *"I need the slides from last month"* | knows what slides are, and when last month was |
-| *"Which videos are the biggest?"* | puts the largest first |
-| *"Please move my train tickets to Documents/Travel"* | lines them up and makes the folder |
-| *"Can you archive the invoices from last year?"* | packs them into one zip and checks it |
-| *"Get rid of duplicate invoices"* | keeps one of each and trashes the spare copies |
-| *"Help me clean up PDFs over 50 MB"* | shows the big ones, you choose which go |
-| *"Give better names to my WhatsApp files"* | suggests names you can actually read |
+| Where did I save my lease agreement? | Finds the document in any folder |
+| What do I have about solar panels? | Searches the contents of files as well as their names |
+| I need the slides from last month | Filters by file type and date |
+| Which videos are the biggest? | Lists videos, largest first |
+| Please move my train tickets to Documents/Travel | Prepares the move and creates the folder if needed |
+| Can you archive the invoices from last year? | Packs the files into one verified zip archive |
+| Get rid of duplicate invoices | Selects the spare copies and keeps one of each |
+| Help me clean up PDFs over 50 MB | Lists large PDFs for review |
+| Give better names to my WhatsApp files | Suggests a name for each file |
 
-In a hurry? Just **solar panels** works too.
+Requests that change files always open a review page first.
 
-## 🦊 How it works
+## Screenshots
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="media/home.png" alt="Home page asking: What should we tidy?"><br><b>1. Ask</b><br>In your own words</td>
-    <td align="center" width="25%"><img src="media/find.png" alt="Five files found about renewable energy"><br><b>2. Look</b><br>It searches inside files</td>
-    <td align="center" width="25%"><img src="media/moved.png" alt="Moved 4 files, with an Undo button"><br><b>3. Agree</b><br>Or undo it afterwards</td>
-    <td align="center" width="25%"><img src="media/topic.png" alt="A topic with five files about renewable energy"><br><b>4. Relax</b><br>Files sort into topics</td>
+    <td align="center" width="25%"><img src="media/home.png" alt="Home page with a text field for requests"><br>Home</td>
+    <td align="center" width="25%"><img src="media/find.png" alt="Five files found about renewable energy"><br>Search results</td>
+    <td align="center" width="25%"><img src="media/moved.png" alt="Confirmation that four files were moved, with an Undo button"><br>Confirmation</td>
+    <td align="center" width="25%"><img src="media/topic.png" alt="A topic containing five files about renewable energy"><br>Topic</td>
   </tr>
 </table>
 
-**The fox has rules:**
+## Installation
 
-- 🔒 **It never goes online.** The app has no internet permission at all, and every build checks this.
-- ✋ **It never acts alone.** Nothing is moved, archived or trashed until you have seen the list and said yes.
-- ↩️ **It lets you change your mind.** Trash keeps files for 30 days, and moves and archives can be undone.
+**Requirements:** Android 11 or later and about 150 MB of free space.
 
-<details>
-<summary><b>Everything it can do</b></summary>
-<br>
-
-- **Searches by words, by meaning and by file name** at once, and opens a result at the page that matched. Scanned pages are read too.
-- **Groups files into topics** and names them. You can rename any topic.
-- **Finds copies**, so you can keep one and trash the rest.
-- **Suggests better names** for files like `scan_0042.pdf`.
-- **Reminds you** about a new download on the day you said you would be done with it.
-- **Shows what takes up space**, largest files first.
-
-</details>
-
-## 📲 Get the app
-
-<p align="center"><a href="https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk"><img src="https://img.shields.io/badge/Download_for_Android-FF9A52?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download for Android"></a></p>
-
-1. Tap the button on your phone, then open the downloaded file.
+1. Download [tidyfox.apk](https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk) on your phone and open it.
 2. If Android asks, allow installs from your browser.
-3. Open Tidyfox and allow access to your files.
+3. Open Tidyfox and grant access to your files.
 
-It needs Android 11 or later and about 150 MB of space. If your phone says the app is not compatible, use [the version for older phones](https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox-older-phones.apk).
+If Android reports that the app is not compatible, use [tidyfox-older-phones.apk](https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox-older-phones.apk). All versions and their checksums are listed under [Releases](https://github.com/sankar-qkv/tidyfox/releases).
 
-**Give it a night on the charger.** Finding files by name, type and date works right away. Search by meaning gets ready while the phone is charging.
+Files can be found by name, type and date immediately. Reading their contents takes longer the first time, and search by meaning is prepared while the phone is charging, so leaving it on the charger overnight is recommended.
 
-Want to know about updates? Choose **Watch → Custom → Releases** at the top of this page.
+## Privacy and safety
 
-## 🤔 Questions
+- **No network access.** The app does not request the internet permission, and every build verifies this.
+- **Explicit confirmation.** No file is moved, archived, renamed or trashed without your approval.
+- **Recoverable changes.** Trashed files are kept in `Tidyfox/.trash/` for 30 days. Changes are recorded and can be undone.
+- **Accurate labels.** Android records when a file was modified, not when it was last viewed. Tidyfox therefore reports only "not modified since".
 
-<details>
-<summary><b>Can it see my private files? Where do they go?</b></summary>
-<br>
+### Why the app requests access to all files
 
-It reads your files on the phone, and they stay there. Without internet permission, Android does not let the app send anything anywhere.
+Documents are stored in many shared folders, such as Downloads, WhatsApp and Documents, which Android's media library does not fully cover. Google Play restricts this permission, so Tidyfox is distributed through GitHub. As an alternative, you can select individual folders. Tidyfox can then search those files but not change them.
 
-</details>
+## Supported files and languages
 
-<details>
-<summary><b>What if it trashes something I need?</b></summary>
-<br>
+- **Contents:** PDF, PowerPoint (PPTX), Word (DOCX), plain text and Markdown.
+- **Search by meaning:** languages written in the Latin or Greek alphabet and the major scripts of India.
+- **Other scripts:** files are found by word and by name.
 
-Open **Trash and archive** and put it back. Trashed files wait in `Tidyfox/.trash/` for 30 days before they are deleted for good.
+## Building from source
 
-</details>
-
-<details>
-<summary><b>Why does it ask for access to all files?</b></summary>
-<br>
-
-Documents live all over shared storage (Downloads, WhatsApp, Documents, your own folders), not just in the media store, so reading them needs all-files access. Google Play restricts this permission, so Tidyfox is released here on GitHub. If you would rather not grant it, pick folders instead: Tidyfox can then show those files but not change them.
-
-</details>
-
-<details>
-<summary><b>Which files and languages does it understand?</b></summary>
-<br>
-
-It reads PDF, PowerPoint, Word, text and Markdown files. Search by meaning covers languages written in Latin or Greek letters and the major scripts of India. Files in other scripts are found by word and by name.
-
-</details>
-
-<details>
-<summary><b>Why does it say "not modified since" and not "not opened since"?</b></summary>
-<br>
-
-Android records when a file was changed, not when you last looked at it. The fox does not guess.
-
-</details>
-
-## 🔧 Build it yourself
-
-<details>
-<summary><b>Show the steps</b></summary>
-<br>
-
-Requires JDK 21 or newer (developed with 25) and the Android SDK (compileSdk 37). Minimum Android version: 11.
+Building requires JDK 21 or newer (developed with JDK 25) and the Android SDK with API level 37.
 
 ```
 ./gradlew test assembleDebug
 ```
 
-For smaller APKs, one per phone type, add `-Ptidyfox.splitApks=true`. With `-Ptidyfox.emulator=true` the app also runs on the Android emulator.
+| Option | Effect |
+| --- | --- |
+| `-Ptidyfox.splitApks=true` | Builds a smaller APK for each processor type |
+| `-Ptidyfox.emulator=true` | Adds support for the Android emulator |
 
-To sign release builds, put a `keystore.properties` file with `storeFile`, `storePassword` and `keyAlias` (and `keyPassword`, if it differs) in the project folder. Git ignores it.
+To sign release builds, create a `keystore.properties` file in the project folder with `storeFile`, `storePassword`, `keyAlias` and, if it differs, `keyPassword`. Git ignores this file.
 
-The first build downloads the search model (about 120 MB) and checks it against a pinned SHA-256. The app itself never downloads anything.
+The first build downloads the search model (about 120 MB) and verifies it against a pinned SHA-256 checksum. The app itself never downloads anything.
 
-</details>
+## Project structure
 
-## 💜 Help out
+| Module | Responsibility |
+| --- | --- |
+| `app` | User interface |
+| `core` | Shared types and the database |
+| `scanner` | Finds files and detects changes |
+| `extract` | Reads text from documents and scanned pages |
+| `index` | Search by words and by meaning |
+| `analyzers` | Requests, topics, copies and name suggestions |
+| `actions` | Moving, archiving, trashing and undoing; the only module that changes files |
+| `photos` | Photo analysis, planned for a later version |
 
-Found a bug, or typed something the fox did not understand? [Tell me about it](https://github.com/sankar-qkv/tidyfox/issues/new). The exact words you typed help the most, but please leave out anything private.
+## Contributing
+
+Bug reports and suggestions are welcome in the [issue tracker](https://github.com/sankar-qkv/tidyfox/issues). If a request was misunderstood, please include its exact wording and leave out any private information. Pull requests should pass `./gradlew test`.
 
 ## License
 
-GPL-3.0. See [LICENSE](LICENSE).
+Tidyfox is licensed under the [GNU General Public License v3.0](LICENSE).
 
-Search by meaning uses [multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) and [ONNX Runtime](https://github.com/microsoft/onnxruntime), both under the MIT licence.
+Search by meaning uses [multilingual-E5-small](https://huggingface.co/intfloat/multilingual-e5-small) and [ONNX Runtime](https://github.com/microsoft/onnxruntime), both under the MIT license.
