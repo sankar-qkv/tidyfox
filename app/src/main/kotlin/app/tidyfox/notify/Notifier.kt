@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import app.tidyfox.MainActivity
 import app.tidyfox.R
 import app.tidyfox.core.db.NotedFile
+import app.tidyfox.settings.AppSettings
 import app.tidyfox.ui.downloads.KeepFor
 import app.tidyfox.ui.downloads.suggestedName
 
@@ -18,7 +19,7 @@ interface Notifier {
     /** Asks about every new file still waiting for an answer. */
     fun askAboutNew(files: List<NotedFile>)
 
-    /** Says that files reached their day. Returns false if the user does not allow notifications. */
+    /** Says that files reached their day. Returns false if the user does not want that. */
     fun remindDue(count: Int): Boolean
 
     fun clearNew()
@@ -29,13 +30,13 @@ interface Notifier {
 /** The screen a notification leads to. */
 enum class OpenRequest { NEW_FILES, KEEP_UNTIL }
 
-internal class AndroidNotifier(private val context: Context) : Notifier {
+internal class AndroidNotifier(private val context: Context, private val settings: AppSettings) : Notifier {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     override fun askAboutNew(files: List<NotedFile>) {
         if (files.isEmpty()) return clearNew()
-        if (!manager.areNotificationsEnabled()) return
+        if (!settings.current.value.askAboutNew || !manager.areNotificationsEnabled()) return
         val single = files.singleOrNull()
         val builder = builder(CHANNEL_NEW, R.string.notify_channel_new, OpenRequest.NEW_FILES)
         if (single == null) {
@@ -55,7 +56,7 @@ internal class AndroidNotifier(private val context: Context) : Notifier {
     }
 
     override fun remindDue(count: Int): Boolean {
-        if (!manager.areNotificationsEnabled()) return false
+        if (!settings.current.value.remindDue || !manager.areNotificationsEnabled()) return false
         val notification = builder(CHANNEL_DUE, R.string.notify_channel_due, OpenRequest.KEEP_UNTIL)
             .setContentTitle(context.resources.getQuantityString(R.plurals.notify_due_title, count, count))
             .setContentText(context.getString(R.string.notify_due_body))

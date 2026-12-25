@@ -7,7 +7,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import app.tidyfox.BuildConfig
 import app.tidyfox.notify.OpenRequest
 import app.tidyfox.ui.command.CommandRoute
 import app.tidyfox.ui.documents.DocumentsRoute
@@ -27,6 +26,8 @@ import app.tidyfox.ui.home.StorageRoute
 import app.tidyfox.ui.review.ReviewRoute
 import app.tidyfox.ui.search.PageRoute
 import app.tidyfox.ui.search.SearchRoute
+import app.tidyfox.ui.settings.FolderAccess
+import app.tidyfox.ui.settings.SettingsRoute
 import app.tidyfox.ui.textindex.TextDetailRoute
 import app.tidyfox.ui.textindex.TextIndexRoute
 import app.tidyfox.ui.titlecheck.TitleCheckRoute
@@ -81,6 +82,7 @@ sealed interface Destination {
     @Serializable data class Page(val fileId: Long, val page: Int, val query: String) : Destination
 
     /** Debug builds only: what the indexing job read. */
+    @Serializable data object Settings : Destination
     @Serializable data object TextIndex : Destination
 
     @Serializable data class TextDetail(val fileId: Long) : Destination
@@ -91,13 +93,12 @@ sealed interface Destination {
 
 @Composable
 fun TidyfoxNavHost(
-    readOnly: Boolean,
-    onAllowAllFilesClick: () -> Unit,
-    onPickFolderClick: () -> Unit,
+    folders: FolderAccess,
     openRequest: OpenRequest? = null,
     onOpened: () -> Unit = {},
 ) {
     val nav = rememberNavController()
+    val readOnly = !folders.allFiles
     LaunchedEffect(openRequest) {
         val destination = when (openRequest) {
             OpenRequest.NEW_FILES -> Destination.NewFiles
@@ -122,8 +123,8 @@ fun TidyfoxNavHost(
         composable<Destination.Home> {
             HomeRoute(
                 readOnly = readOnly,
-                onAllowAllFilesClick = onAllowAllFilesClick,
-                onPickFolderClick = onPickFolderClick,
+                onAllowAllFilesClick = folders.onAllowAllFiles,
+                onPickFolderClick = folders.onAdd,
                 onCommand = { nav.navigate(Destination.Command(it)) },
                 onStorageClick = { nav.navigate(Destination.Storage) },
                 onBrowseClick = { nav.navigate(Destination.Browse) },
@@ -132,7 +133,10 @@ fun TidyfoxNavHost(
             )
         }
         composable<Destination.Browse> {
-            BrowseRoute(readOnly, showTextIndex = BuildConfig.DEBUG, onBack = { nav.goBack() }, onOpen = { nav.navigate(it.destination()) })
+            BrowseRoute(readOnly, onBack = { nav.goBack() }, onOpen = { nav.navigate(it.destination()) })
+        }
+        composable<Destination.Settings> {
+            SettingsRoute(folders, onBack = { nav.goBack() }, onTextIndexClick = { nav.navigate(Destination.TextIndex) })
         }
         composable<Destination.Storage> {
             StorageRoute(onBack = { nav.goBack() }, onLargestClick = { nav.navigate(Destination.Largest) })
@@ -240,5 +244,5 @@ private fun Place.destination(): Destination = when (this) {
     Place.OLD_NOTES -> Destination.Subjects(oldOnly = true)
     Place.PICK_FILES -> Destination.PickFiles
     Place.TRASH -> Destination.Trash
-    Place.TEXT_INDEX -> Destination.TextIndex
+    Place.SETTINGS -> Destination.Settings
 }

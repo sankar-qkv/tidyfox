@@ -24,12 +24,12 @@ import app.tidyfox.ui.dusk.DuskSheetScreen
 import java.text.NumberFormat
 
 /** The places the browse list leads to. */
-enum class Place { SEARCH, DOCUMENTS, SUBJECTS, NEW_FILES, KEEP_UNTIL, COPIES, BETTER_NAMES, OLD_NOTES, PICK_FILES, TRASH, TEXT_INDEX }
+enum class Place { SEARCH, DOCUMENTS, SUBJECTS, NEW_FILES, KEEP_UNTIL, COPIES, BETTER_NAMES, OLD_NOTES, PICK_FILES, TRASH, SETTINGS }
 
 @Composable
-fun BrowseRoute(readOnly: Boolean, showTextIndex: Boolean, onBack: () -> Unit, onOpen: (Place) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+fun BrowseRoute(readOnly: Boolean, onBack: () -> Unit, onOpen: (Place) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    BrowseScreen(state, readOnly, onBack, onOpen, showTextIndex) { NotificationCard() }
+    BrowseScreen(state, readOnly, onBack, onOpen) { NotificationCard() }
 }
 
 /** Everything the app can show, with how much is in it. A place with nothing in it is left out. */
@@ -39,8 +39,6 @@ fun BrowseScreen(
     readOnly: Boolean,
     onBack: () -> Unit,
     onOpen: (Place) -> Unit,
-    /** Debug builds list the text index too. */
-    showTextIndex: Boolean = false,
     notificationCard: @Composable () -> Unit = {},
 ) {
     val groups = state.groups
@@ -61,7 +59,7 @@ fun BrowseScreen(
             if (groups.oldCount > 0) place(Place.OLD_NOTES, R.string.old_title, groups.oldCount)
             if (!readOnly && state.fileCount > 0) place(Place.PICK_FILES, R.string.browse_pick_title)
             place(Place.TRASH, R.string.history_title)
-            if (showTextIndex) place(Place.TEXT_INDEX, R.string.text_index_open)
+            place(Place.SETTINGS, R.string.settings_title)
         }
     }
 }

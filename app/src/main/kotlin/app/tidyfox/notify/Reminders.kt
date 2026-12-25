@@ -9,6 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.tidyfox.core.db.FileNotes
 import app.tidyfox.extract.downloads.NewDownloadsListener
+import app.tidyfox.settings.AppSettings
 import app.tidyfox.ui.downloads.today
 import dagger.Module
 import dagger.Provides
@@ -17,10 +18,10 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.flow.first
 import java.time.Clock
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
 /**
  * Tells the user once when files reach the day they set. It only tells:
@@ -62,7 +63,7 @@ internal class DueReminderWorker @AssistedInject constructor(
 internal object NotifyModule {
 
     @Provides
-    fun provideNotifier(@ApplicationContext context: Context): Notifier = AndroidNotifier(context)
+    fun provideNotifier(@ApplicationContext context: Context, settings: AppSettings): Notifier = AndroidNotifier(context, settings)
 
     @Provides
     fun provideNewDownloadsListener(notes: FileNotes, notifier: Notifier): NewDownloadsListener =

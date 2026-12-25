@@ -18,11 +18,13 @@ import app.tidyfox.notify.OpenRequest
 import app.tidyfox.scanner.access.FileAccess
 import app.tidyfox.ui.navigation.TidyfoxNavHost
 import app.tidyfox.ui.onboarding.OnboardingScreen
+import app.tidyfox.ui.settings.FolderAccess
 
 /** Root of the UI: onboarding until Tidyfox can see some files, then the app. */
 @Composable
 fun TidyfoxRoot(openRequest: OpenRequest? = null, onOpened: () -> Unit = {}, viewModel: AccessViewModel = hiltViewModel()) {
     val access by viewModel.access.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LifecycleStartEffect(Unit) {
@@ -44,9 +46,7 @@ fun TidyfoxRoot(openRequest: OpenRequest? = null, onOpened: () -> Unit = {}, vie
     when (access) {
         FileAccess.NONE -> OnboardingScreen(onAllowAllFilesClick = allowAllFiles, onPickFolderClick = pickFolder)
         FileAccess.ALL_FILES, FileAccess.PICKED_FOLDERS -> TidyfoxNavHost(
-            readOnly = access == FileAccess.PICKED_FOLDERS,
-            onAllowAllFilesClick = allowAllFiles,
-            onPickFolderClick = pickFolder,
+            folders = FolderAccess(access == FileAccess.ALL_FILES, folders, allowAllFiles, pickFolder, onRemove = { viewModel.onFolderRemoved(it.treeUri) }),
             openRequest = openRequest,
             onOpened = onOpened,
         )

@@ -15,15 +15,17 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import app.tidyfox.core.db.NotedFile
 import app.tidyfox.notify.AndroidNotifier
+import app.tidyfox.settings.AppSettings
+import app.tidyfox.settings.Settings
 import com.google.common.truth.Truth.assertThat
+import java.time.Instant
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
-import java.time.Instant
-import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class DownloadScreensTest {
@@ -78,14 +80,22 @@ class DownloadScreensTest {
         val now = Instant.parse("2026-12-25T10:00:00Z")
         val one = NotedFile(received(1, title = "Computer Networks"), now)
 
-        AndroidNotifier(context).askAboutNew(listOf(one))
+        val settings = AppSettings(context)
+        val notifier = AndroidNotifier(context, settings)
+        notifier.askAboutNew(listOf(one))
         val single = manager.allNotifications.single()
         assertThat(single.actions.map { it.title.toString() }).containsExactly("1 month", "6 months", "More").inOrder()
         assertThat(single.extras.getCharSequence("android.text").toString()).contains("Computer Networks.pdf")
 
-        AndroidNotifier(context).askAboutNew(listOf(one, NotedFile(received(2), now)))
+        notifier.askAboutNew(listOf(one, NotedFile(received(2), now)))
         val several = manager.allNotifications.single()
         assertThat(several.actions).isNull()
         assertThat(several.extras.getCharSequence("android.title").toString()).isEqualTo("2 new documents")
+
+        notifier.clearNew()
+        settings.update(Settings(askAboutNew = false, remindDue = false))
+        notifier.askAboutNew(listOf(one))
+        assertThat(notifier.remindDue(1)).isFalse()
+        assertThat(manager.allNotifications).isEmpty()
     }
 }

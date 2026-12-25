@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import app.tidyfox.core.model.file.FileKind
 import app.tidyfox.core.model.file.KindTotal
@@ -13,13 +14,13 @@ import app.tidyfox.scanner.FileScanResult
 import app.tidyfox.scanner.access.FileAccess
 import app.tidyfox.ui.docFile
 import com.google.common.truth.Truth.assertThat
+import java.time.Duration
+import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.time.Duration
-import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h850dp")
@@ -110,11 +111,11 @@ class HomeScreenTest {
 
         compose.onNodeWithText("Copies").assertDoesNotExist()
         compose.onNodeWithText("Pick files yourself").assertDoesNotExist()
-        compose.onNodeWithText("Text index").assertDoesNotExist()
         compose.onNodeWithText("4", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Topics").performClick()
         compose.onNodeWithText("Trash and archive").performClick()
-        assertThat(places).containsExactly(Place.SUBJECTS, Place.TRASH).inOrder()
+        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        assertThat(places).containsExactly(Place.SUBJECTS, Place.TRASH, Place.SETTINGS).inOrder()
     }
 
     @Test

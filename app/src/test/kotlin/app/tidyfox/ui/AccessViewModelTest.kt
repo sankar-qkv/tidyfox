@@ -53,4 +53,17 @@ class AccessViewModelTest {
         assertThat(vm.access.value).isEqualTo(FileAccess.PICKED_FOLDERS)
         assertThat(scheduler.scans).isEqualTo(1)
     }
+
+    @Test
+    fun aRemovedFolderIsLetGoAndTheRestScanned() {
+        val access = FakeFileAccess(FileAccess.NONE)
+        val vm = AccessViewModel(access, scheduler)
+        vm.onFolderPicked("content://tree/bills")
+        vm.onFolderPicked("content://tree/travel")
+
+        vm.onFolderRemoved("content://tree/bills")
+
+        assertThat(vm.folders.value.map { it.name }).containsExactly("travel")
+        assertThat(scheduler.scans).isEqualTo(3)
+    }
 }

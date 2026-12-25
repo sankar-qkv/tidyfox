@@ -19,11 +19,11 @@ import app.tidyfox.scanner.PickedFolder
 import app.tidyfox.scanner.access.FileAccess
 import app.tidyfox.scanner.access.FileAccessChecker
 import app.tidyfox.scanner.work.FileScanScheduler
+import java.io.File
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
-import java.io.File
-import java.time.Instant
 
 internal fun docFile(id: Long, size: Long = 100, name: String = "notes$id.pdf", folder: String = "Documents") = FileItem(
     id = id,
@@ -81,13 +81,15 @@ internal class FakeFileScanScheduler : FileScanScheduler {
 internal class FakeFileAccess(var access: FileAccess) : FileAccessChecker {
     val added = mutableListOf<String>()
     override fun current() = access
-    override fun pickedFolders() = emptyList<PickedFolder>()
+    override fun pickedFolders() = added.map { PickedFolder(it, it, it.substringAfterLast('/')) }
     override fun addPickedFolder(treeUri: String) {
         added += treeUri
         access = FileAccess.PICKED_FOLDERS
     }
 
-    override fun removePickedFolder(treeUri: String) = Unit
+    override fun removePickedFolder(treeUri: String) {
+        added -= treeUri
+    }
 }
 
 internal class FakeStorageRoots(private val volumes: List<File>) : StorageRoots {

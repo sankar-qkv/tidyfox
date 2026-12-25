@@ -311,6 +311,25 @@
     <string name="storage_title">%1$s on this phone</string>
     <string name="storage_largest">See the largest files</string>
 
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_files">Files</string>
+    <string name="settings_all_files">All files on this phone</string>
+    <string name="settings_all_files_body">Tidyfox can find and tidy files in every folder.</string>
+    <string name="settings_allow_all_body">Needed to move, archive or trash files.</string>
+    <string name="settings_remove">Remove</string>
+    <!-- For screen readers. %1$s is a folder name. -->
+    <string name="settings_remove_folder">Remove %1$s</string>
+    <string name="settings_reminders">Reminders</string>
+    <string name="settings_notifications_off">They are off for Tidyfox on this phone.</string>
+    <string name="settings_new_body">Asks how long you need them.</string>
+    <string name="settings_due_body">Reminds you on the day you chose.</string>
+    <string name="settings_look">Look</string>
+    <string name="settings_wallpaper">Wallpaper colors</string>
+    <string name="settings_wallpaper_body">Buttons and pages follow your wallpaper.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Tidyfox %1$s</string>
+
     <!-- Commands -->
     <string name="command_nothing_yet">Nothing changes until you confirm.</string>
     <string name="command_refused_title">Nothing was changed</string>
