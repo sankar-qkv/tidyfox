@@ -31,13 +31,12 @@ class DocumentsScreenTest {
     )
 
     @Test
-    fun aCardShowsTitleFactsAndKeyPhrasesAndOpensTheFile() {
+    fun aRowShowsTitleAndFactsAndOpensTheFile() {
         var opened: Long? = null
         compose.setContent { DocumentsScreen(DocumentsUiState(listOf(card), loading = false), {}, { opened = it }) }
 
         compose.onNodeWithText("Database Normalization").assertIsDisplayed()
-        compose.onNodeWithText("PDF · 12 pages · modified Nov 2024").assertIsDisplayed()
-        compose.onNodeWithText("functional dependency · BCNF").assertIsDisplayed()
+        compose.onNodeWithText("PDF, 12 pages").assertIsDisplayed()
         compose.onNodeWithText("Database Normalization").performClick()
         assertThat(opened).isEqualTo(7)
     }

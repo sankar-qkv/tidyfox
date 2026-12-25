@@ -40,6 +40,7 @@ import app.tidyfox.analyzers.command.DateSpan
 import app.tidyfox.analyzers.command.StudyPeriod
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.downloads.dayText
+import app.tidyfox.ui.dusk.SheetEdge
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -48,7 +49,7 @@ import java.time.format.TextStyle
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Understood(command: Command, dates: DateSpan?, onCorrect: (Command) -> Unit, onChangeStudyStart: () -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp)) {
+    Column(Modifier.padding(horizontal = SheetEdge)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ActionChip(command.action) { onCorrect(command.copy(action = it)) }
             command.topic?.let { Part(stringResource(R.string.command_about, it)) { onCorrect(command.copy(topic = null)) } }

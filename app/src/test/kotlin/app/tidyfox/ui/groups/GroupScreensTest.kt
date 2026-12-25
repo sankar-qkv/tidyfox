@@ -1,8 +1,13 @@
 package app.tidyfox.ui.groups
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,8 +43,8 @@ class GroupScreensTest {
             CopiesScreen(CopiesUiState(listOf(set), selected = setOf(2), loading = false), {}, {}, { toggled = it.id }, {}, {}, {})
         }
 
-        compose.onNodeWithText("Suggested to keep: the newest", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("The file to keep has 1,250 more words", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Keep, the newest, Documents", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("The file to keep has 1,250 more words", substring = true, useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("select1").assertIsNotEnabled()
         compose.onNodeWithTag("select2").performScrollTo().performClick()
         assertThat(toggled).isEqualTo(2)
@@ -55,12 +60,14 @@ class GroupScreensTest {
     }
 
     @Test
-    fun subjectsShowSinceWhenTheyAreUnchanged() {
+    fun subjectsShowHowManyFilesAndOldOnesTheirMonth() {
+        var old by mutableStateOf(false)
         val subjects = listOf(subject(1, "SQL · Keys", "2024-11-02"), subject(2, "Networks", "2026-11-02"))
-        compose.setContent { SubjectsScreen(SubjectsUiState(subjects, oldIds = setOf(1), loading = false), {}, {}) }
+        compose.setContent { SubjectsScreen(SubjectsUiState(subjects, oldOnly = old, loading = false), {}, {}) }
 
-        compose.onNodeWithText("3 files · 1.0 kB · not modified since Nov 2024", substring = true, useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("modified Aug 2024 to Nov 2026", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        compose.onAllNodesWithText("3 files", useUnmergedTree = true).assertCountEquals(2)
+        old = true
+        compose.onNodeWithText("Nov 2024", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test
@@ -70,7 +77,7 @@ class GroupScreensTest {
         compose.setContent { SubjectScreen(SubjectUiState(content, loading = false), {}, {}, { name = it }, {}) }
 
         compose.onNodeWithText("Archive or trash…").assertDoesNotExist()
-        compose.onNodeWithText("Rename").performClick()
+        compose.onNodeWithText("Rename topic").performScrollTo().performClick()
         compose.onNodeWithTag("subjectName").performTextReplacement("DBMS")
         compose.onNodeWithText("Save").performClick()
         assertThat(name).isEqualTo("DBMS")

@@ -1,27 +1,21 @@
 package app.tidyfox.ui.file
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,26 +25,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import app.tidyfox.BuildConfig
 import app.tidyfox.R
 import app.tidyfox.core.db.FileNotes
 import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.text.IndexedDoc
 import app.tidyfox.index.SimilarFiles
-import app.tidyfox.ui.common.BackTopBar
 import app.tidyfox.ui.common.FileIntents
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.common.monthYear
 import app.tidyfox.ui.downloads.KeepDialog
 import app.tidyfox.ui.downloads.KeepFor
 import app.tidyfox.ui.downloads.RenameHost
@@ -58,10 +53,13 @@ import app.tidyfox.ui.downloads.Renaming
 import app.tidyfox.ui.downloads.dayText
 import app.tidyfox.ui.downloads.suggestedName
 import app.tidyfox.ui.downloads.today
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.EmptyNote
+import app.tidyfox.ui.dusk.SheetEdge
+import app.tidyfox.ui.dusk.WideButton
 import app.tidyfox.ui.preview.DocCard
 import app.tidyfox.ui.preview.DocThumbnailImage
 import app.tidyfox.ui.preview.docFacts
-import app.tidyfox.ui.preview.titleSourceLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
@@ -153,8 +151,7 @@ fun FileRoute(onBack: () -> Unit, onFileClick: (Long) -> Unit, viewModel: FileVi
     RenameHost(viewModel.renaming, viewModel.viewModelScope, snackbar)
 }
 
-/** One file's preview card in full, with ways to open it or see where it lives. */
-@OptIn(ExperimentalLayoutApi::class)
+/** One file: its first page, what it is, and what can be done with it. */
 @Composable
 fun FileScreen(
     state: FileUiState,
@@ -167,60 +164,56 @@ fun FileScreen(
     onKeepFor: (KeepFor?) -> Unit = {},
 ) {
     val item = state.item
-    Scaffold(
-        topBar = { BackTopBar(item?.file?.name.orEmpty(), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
+    DuskSheetScreen(item?.file?.name.orEmpty(), onBack, snackbar = { SnackbarHost(snackbar) }) {
         if (item == null) {
-            if (!state.loading) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.file_gone), style = MaterialTheme.typography.bodyLarge)
-                }
-            }
-            return@Scaffold
+            if (!state.loading) EmptyNote(stringResource(R.string.file_gone))
+            return@DuskSheetScreen
         }
-        val doc = item.doc
-        Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            DocThumbnailImage(
-                item.file,
-                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth().heightIn(min = 160.dp, max = 380.dp),
-            )
-            Text(
-                doc?.title ?: item.file.name,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (BuildConfig.DEBUG && doc != null) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 28.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                DocThumbnailImage(item.file, Modifier.padding(bottom = 18.dp).widthIn(max = 220.dp).fillMaxWidth().heightIn(min = 130.dp, max = 290.dp))
                 Text(
-                    stringResource(R.string.file_title_from, titleSourceLabel(doc.titleSource)),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    item.doc?.title ?: item.file.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
                 )
+                Quiet(stringResource(R.string.list_two, docFacts(item), fileSize(item.file.sizeBytes)))
+                Quiet(
+                    stringResource(
+                        R.string.list_two,
+                        folderLabel(item.file.folder),
+                        stringResource(R.string.file_modified, monthYear(item.file.dateModified, LocalLocale.current.platformLocale)),
+                    ),
+                )
+                WideButton({ onOpen(item) }, Modifier.padding(top = 18.dp)) { Text(stringResource(R.string.file_open)) }
             }
-            if (doc != null && doc.keyPhrases.isNotEmpty()) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    doc.keyPhrases.forEach { phrase -> SuggestionChip(onClick = {}, enabled = false, label = { Text(phrase) }) }
-                }
+            if (!item.file.isPickedFolderFile) {
+                Spacer(Modifier.height(12.dp))
+                Choice(stringResource(R.string.file_show_folder)) { onShowFolder(item) }
+                FileCare(item, state.keepUntil, onRename, onKeepFor)
             }
-            Text(docFacts(item), style = MaterialTheme.typography.bodyMedium)
-            Text(
-                stringResource(R.string.file_where, folderLabel(item.file.folder), fileSize(item.file.sizeBytes)),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { onOpen(item) }) { Text(stringResource(R.string.file_open)) }
-                if (!item.file.isPickedFolderFile) {
-                    OutlinedButton(onClick = { onShowFolder(item) }) { Text(stringResource(R.string.file_show_folder)) }
-                }
-            }
-            if (!item.file.isPickedFolderFile) FileCare(item, state.keepUntil, onRename, onKeepFor)
             RelatedFiles(stringResource(R.string.file_copies), state.copies, onFileClick)
             RelatedFiles(stringResource(R.string.file_similar), state.similar, onFileClick)
         }
+    }
+}
+
+@Composable
+private fun Quiet(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+}
+
+/** One thing to do with the file, with how it stands now underneath. */
+@Composable
+private fun Choice(title: String, note: String? = null, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 28.dp, vertical = 13.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -228,12 +221,11 @@ fun FileScreen(
 @Composable
 private fun FileCare(item: IndexedDoc, keepUntil: LocalDate?, onRename: () -> Unit, onKeepFor: (KeepFor?) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    Column {
-        item.suggestedName()?.let { Text(stringResource(R.string.names_suggested, it), style = MaterialTheme.typography.bodyMedium) }
-        TextButton(onClick = onRename) { Text(stringResource(R.string.names_rename)) }
-        if (keepUntil != null) Text(stringResource(R.string.keeping_until, dayText(keepUntil)), style = MaterialTheme.typography.bodyMedium)
-        TextButton(onClick = { choosing = true }) { Text(stringResource(if (keepUntil == null) R.string.keep_set else R.string.keep_change)) }
-    }
+    Choice(stringResource(R.string.names_rename), item.suggestedName()?.let { stringResource(R.string.names_suggested, it) }, onRename)
+    Choice(
+        stringResource(if (keepUntil == null) R.string.keep_set else R.string.keep_change),
+        keepUntil?.let { stringResource(R.string.keeping_until, dayText(it)) },
+    ) { choosing = true }
     if (choosing) {
         KeepDialog(keepUntil, onDismiss = { choosing = false }) {
             onKeepFor(it)
@@ -245,8 +237,10 @@ private fun FileCare(item: IndexedDoc, keepUntil: LocalDate?, onRename: () -> Un
 @Composable
 private fun RelatedFiles(title: String, files: List<IndexedDoc>, onFileClick: (Long) -> Unit) {
     if (files.isEmpty()) return
-    Column {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        files.forEach { DocCard(it, onClick = { onFileClick(it.file.id) }) }
-    }
+    Text(
+        title,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(start = SheetEdge, end = SheetEdge, top = 28.dp, bottom = 6.dp).semantics { heading() },
+    )
+    files.forEach { DocCard(it, onClick = { onFileClick(it.file.id) }) }
 }

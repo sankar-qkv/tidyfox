@@ -4,10 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -46,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tidyfox.R
 import app.tidyfox.ui.theme.Dusk
@@ -64,16 +63,26 @@ fun Modifier.duskBackground(): Modifier = drawBehind {
     )
 }
 
-/** The name, with room for one button on either side. */
+/** The [title], or the app's own name, with room for one button on either side. */
 @Composable
-fun DuskTopBar(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, action: @Composable () -> Unit = {}) {
+fun DuskTopBar(modifier: Modifier = Modifier, title: String? = null, onBack: (() -> Unit)? = null, action: @Composable () -> Unit = {}) {
     Box(modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp)) {
         if (onBack != null) {
             DuskIconButton(R.drawable.ic_back, stringResource(R.string.navigate_back), onBack, Modifier.align(Alignment.CenterStart))
         }
-        Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_fox), contentDescription = null, Modifier.size(width = 17.dp, height = 25.dp))
-            Text(stringResource(R.string.wordmark), style = MaterialTheme.typography.titleLarge)
+        if (title == null) {
+            Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.ic_fox), contentDescription = null, Modifier.size(width = 17.dp, height = 25.dp))
+                Text(stringResource(R.string.wordmark), style = MaterialTheme.typography.titleLarge)
+            }
+        } else {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
+            )
         }
         Box(Modifier.align(Alignment.CenterEnd)) { action() }
     }
@@ -115,9 +124,13 @@ fun DuskTitle(text: String, modifier: Modifier = Modifier, style: TextStyle = Ma
     )
 }
 
+/** Space at the left and right of everything on a sheet. */
+val SheetEdge = 20.dp
+
 /**
- * A sentence on the violet above a sheet that holds everything to read or
- * tick. Sheets of paper line up over the sentence when [papers] is a row.
+ * A slim violet top above a sheet that holds everything to read or tick.
+ * [papers] in a row sit beside the back button, with [title] as a headline
+ * under them; otherwise the title takes their place.
  */
 @Composable
 fun DuskSheetScreen(
@@ -125,45 +138,59 @@ fun DuskSheetScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     note: String? = null,
-    papers: Papers = Papers.Loose(0.45f),
+    papers: Papers = Papers.Loose(0f),
     bottomBar: (@Composable () -> Unit)? = null,
     snackbar: @Composable () -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     MatchNavigationBar()
-    BoxWithConstraints(modifier.fillMaxSize().duskBackground()) {
-        // On a short screen the list needs the room more than the picture does.
-        val roomy = maxHeight >= 600.dp
+    val headline = papers is Papers.Row
+    Box(modifier.fillMaxSize().duskBackground()) {
         val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-        PaperField(if (roomy || papers !is Papers.Row) papers else Papers.Loose(0.3f), Modifier.fillMaxSize().windowInsetsPadding(top))
+        PaperField(papers, Modifier.fillMaxSize().windowInsetsPadding(top))
         Column(Modifier.fillMaxSize().windowInsetsPadding(top).imePadding()) {
             OnDuskTheme {
-                DuskTopBar(onBack = onBack)
-                Column(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    if (roomy && papers is Papers.Row && papers.count > 0) Spacer(Modifier.height(64.dp))
-                    DuskTitle(title, style = MaterialTheme.typography.headlineMedium)
-                    if (note != null) {
-                        Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                DuskTopBar(title = if (headline) "" else title, onBack = onBack)
+                if (headline || note != null) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (headline) DuskTitle(title, style = MaterialTheme.typography.headlineMedium)
+                        if (note != null) {
+                            Text(note, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
             Surface(
                 Modifier.fillMaxWidth().weight(1f).consumeWindowInsets(top),
-                shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             ) {
                 // Clear of the phone's own buttons, which would otherwise lie on top of the text.
                 Column(Modifier.navigationBarsPadding()) {
                     Box(Modifier.weight(1f)) { content() }
                     if (bottomBar != null) {
-                        Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { bottomBar() }
+                        Box(Modifier.padding(horizontal = SheetEdge, vertical = 12.dp)) { bottomBar() }
                     }
                 }
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding()) { snackbar() }
+    }
+}
+
+/** What an empty sheet says instead of a list. */
+@Composable
+fun EmptyNote(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(40.dp),
+        )
     }
 }

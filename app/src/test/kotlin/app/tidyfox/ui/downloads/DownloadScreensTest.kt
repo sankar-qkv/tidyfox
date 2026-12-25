@@ -42,8 +42,8 @@ class DownloadScreensTest {
             NewFilesScreen(NewFilesUiState(listOf(file), loading = false), SnackbarHostState(), {}, {}, { renamed = it }, { _, choice -> kept = choice }, {})
         }
 
-        scrollTo("Suggested: Computer Networks.pdf")
-        compose.onNodeWithText("Rename…").performClick()
+        scrollTo("Rename to Computer Networks.pdf")
+        compose.onNodeWithText("Rename to Computer Networks.pdf").performClick()
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("6 months"))
         compose.onNodeWithText("6 months").performClick()
         assertThat(renamed).isEqualTo(file)

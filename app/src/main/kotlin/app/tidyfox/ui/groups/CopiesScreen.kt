@@ -7,17 +7,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,17 +45,20 @@ import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.text.IndexedDoc
-import app.tidyfox.ui.common.BackTopBar
-import app.tidyfox.ui.common.fileSize
+import app.tidyfox.ui.common.ReviewPickedButton
 import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.common.pickedLine
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.EmptyNote
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.preview.DocThumbnailImage
-import app.tidyfox.ui.preview.docFacts
+import app.tidyfox.ui.preview.DocThumbnailSize
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 data class CopiesUiState(
     val sets: List<CopySetFiles> = emptyList(),
@@ -151,7 +149,7 @@ fun CopiesRoute(onBack: () -> Unit, onFileClick: (Long) -> Unit, onReview: (Stri
     )
 }
 
-/** Files that say the same thing, side by side. Nothing is ticked until the user ticks it. */
+/** Files that say the same thing, one set after another. Nothing is ticked until the user ticks it. */
 @Composable
 fun CopiesScreen(
     state: CopiesUiState,
@@ -162,72 +160,85 @@ fun CopiesScreen(
     onClear: () -> Unit,
     onReview: () -> Unit,
 ) {
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.copies_title), onBack) },
-        bottomBar = { if (state.selected.isNotEmpty()) SelectionBar(state, onClear, onReview) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (!state.loading) {
+    val ticked = state.selectedFiles
+    DuskSheetScreen(
+        title = stringResource(R.string.copies_title),
+        onBack = onBack,
+        note = when {
+            state.sets.isEmpty() -> null
+            ticked.isEmpty() -> stringResource(R.string.copies_intro)
+            else -> pickedLine(ticked)
+        },
+        bottomBar = if (ticked.isEmpty()) null else ({ ReviewPickedButton(ticked.size, onReview) }),
+    ) {
+        if (!state.loading && state.sets.isEmpty() && state.similar.isEmpty()) EmptyNote(stringResource(R.string.copies_empty))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+            if (state.suggested.isNotEmpty()) {
                 item {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = if (ticked.isEmpty()) onSelectSuggested else onClear, modifier = Modifier.padding(horizontal = SheetEdge - 12.dp)) {
                         Text(
-                            stringResource(if (state.sets.isEmpty()) R.string.copies_empty else R.string.copies_intro),
-                            style = MaterialTheme.typography.bodyMedium,
+                            if (ticked.isEmpty()) {
+                                pluralStringResource(R.plurals.copies_select_all, state.suggested.size, state.suggested.size)
+                            } else {
+                                stringResource(R.string.copies_clear)
+                            },
                         )
-                        if (state.suggested.isNotEmpty()) {
-                            TextButton(onClick = onSelectSuggested) {
-                                Text(pluralStringResource(R.plurals.copies_select_all, state.suggested.size, state.suggested.size))
-                            }
+                    }
+                }
+            }
+            items(state.sets, key = { "copies${it.keep.file.id}" }) { set ->
+                SetOfFiles(set.keep.file) {
+                    (listOf(set.keep to keepNote(set)) + set.copies.map { it.doc to copyNote(it) }).forEach { (doc, note) ->
+                        FileLine(doc.file, note, onClick = { onFileClick(doc.file.id) }) {
+                            val name = doc.file.name
+                            Checkbox(
+                                checked = doc.file.id in state.selected,
+                                onCheckedChange = { onToggle(doc.file) },
+                                enabled = state.canToggle(set, doc.file),
+                                modifier = Modifier.testTag("select${doc.file.id}").semantics { contentDescription = name },
+                            )
                         }
                     }
                 }
             }
-            items(state.sets, key = { "copies${it.keep.file.id}" }) { set -> CopySetCard(set, state, onFileClick, onToggle) }
             if (state.similar.isNotEmpty()) {
                 item {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(horizontal = SheetEdge, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.similar_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                         Text(
-                            stringResource(R.string.similar_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
+                            stringResource(R.string.similar_intro),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text(stringResource(R.string.similar_intro), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
             items(state.similar, key = { set -> "similar${set.minOf { it.file.id }}" }) { set ->
-                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    set.forEach { doc -> FileLine(doc, note = null, onClick = { onFileClick(doc.file.id) }) }
+                SetOfFiles(set.first().file) {
+                    set.forEach { doc -> FileLine(doc.file, note = null, onClick = { onFileClick(doc.file.id) }) }
                 }
             }
         }
     }
 }
 
+/** Files that look alike share one picture. */
 @Composable
-private fun CopySetCard(set: CopySetFiles, state: CopiesUiState, onFileClick: (Long) -> Unit, onToggle: (FileItem) -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-        val keepNote = stringResource(
-            when {
-                set.keep.file.isFavorite -> R.string.copy_keep_favorite
-                set.copies.any { it.doc.file.dateModified > set.keep.file.dateModified } -> R.string.copy_keep_own
-                else -> R.string.copy_keep_newest
-            },
-        )
-        val rows = listOf(set.keep to keepNote) + set.copies.map { it.doc to copyNote(it) }
-        rows.forEach { (doc, note) ->
-            FileLine(doc, note, onClick = { onFileClick(doc.file.id) }) {
-                val name = doc.file.name
-                Checkbox(
-                    checked = doc.file.id in state.selected,
-                    onCheckedChange = { onToggle(doc.file) },
-                    enabled = state.canToggle(set, doc.file),
-                    modifier = Modifier.testTag("select${doc.file.id}").semantics { contentDescription = name },
-                )
-            }
-        }
+private fun SetOfFiles(pictured: FileItem, lines: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = SheetEdge, end = 8.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        DocThumbnailImage(pictured, Modifier.padding(top = 4.dp).size(DocThumbnailSize))
+        Column(Modifier.weight(1f)) { lines() }
     }
 }
+
+@Composable
+private fun keepNote(set: CopySetFiles): String = stringResource(
+    when {
+        set.keep.file.isFavorite -> R.string.copy_keep_favorite
+        set.copies.any { it.doc.file.dateModified > set.keep.file.dateModified } -> R.string.copy_keep_own
+        else -> R.string.copy_keep_newest
+    },
+)
 
 @Composable
 private fun copyNote(copy: CopyFile): String = when {
@@ -236,47 +247,21 @@ private fun copyNote(copy: CopyFile): String = when {
     else -> pluralStringResource(R.plurals.copy_part_of_kept, copy.extraWords, copy.extraWords)
 }
 
-/** The file's own name, since that is what tells copies apart. Tapping it shows the file. */
+/** The file's own name and the last part of its folder, since those tell copies apart. Tapping it shows the file. */
 @Composable
-private fun FileLine(doc: IndexedDoc, note: String?, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DocThumbnailImage(doc.file, Modifier.size(width = 48.dp, height = 64.dp))
-        Column(Modifier.weight(1f)) {
-            Text(doc.file.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.MiddleEllipsis)
-            Text(docFacts(doc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+private fun FileLine(file: FileItem, note: String?, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(file.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+            val folder = folderLabel(file.folder.trimEnd('/').substringAfterLast('/'))
             Text(
-                stringResource(R.string.file_where, folderLabel(doc.file.folder), fileSize(doc.file.sizeBytes)),
+                if (note == null) folder else stringResource(R.string.list_two, note, folder),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
         trailing()
-    }
-}
-
-@Composable
-private fun SelectionBar(state: CopiesUiState, onClear: () -> Unit, onReview: () -> Unit) {
-    val files = state.selectedFiles
-    Surface(tonalElevation = 3.dp) {
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.copies_selected, pluralStringResource(R.plurals.file_count, files.size, files.size), fileSize(files.sumOf { it.sizeBytes })),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = onClear) { Text(stringResource(R.string.copies_clear)) }
-            Button(onClick = onReview) { Text(stringResource(R.string.copies_review)) }
-        }
     }
 }

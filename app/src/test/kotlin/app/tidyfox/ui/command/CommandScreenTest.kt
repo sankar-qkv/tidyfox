@@ -49,7 +49,7 @@ class CommandScreenTest {
 
         compose.onNodeWithText("Move to trash").assertIsDisplayed()
         compose.onNodeWithText("Not modified since", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("In its name or title · Documents").assertIsDisplayed()
+        compose.onNodeWithText("In its name or title").assertIsDisplayed()
         compose.onNodeWithTag("review").assertIsEnabled().performClick()
         assertThat(reviews).isEqualTo(1)
         compose.onNodeWithText("About “dbms”").performClick()
@@ -65,6 +65,14 @@ class CommandScreenTest {
         compose.onNodeWithText("1 file found").assertIsDisplayed()
         compose.onNodeWithText("Similar files").assertIsDisplayed()
         compose.onNodeWithTag("review").assertDoesNotExist()
+    }
+
+    @Test
+    fun askingForTheLargestShowsSizes() {
+        val video = FoundFile(IndexedDoc(docFile(1, 2_000_000, name = "clip.mp4"), null), WhyFound.Filters)
+        show("largest videos", CommandUiState(Command(CommandAction.FIND, largestFirst = true), matches = CommandMatches(listOf(video))))
+
+        compose.onNodeWithText("MP4, 2.0 MB").assertIsDisplayed()
     }
 
     @Test

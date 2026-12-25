@@ -156,6 +156,21 @@ class CommandViewModelTest {
 
         val actions = examples.map { viewModel(it).uiState.value.command?.action }
 
-        assertThat(actions).containsExactly(CommandAction.FIND, CommandAction.ARCHIVE, CommandAction.TRASH, CommandAction.RENAME).inOrder()
+        assertThat(actions).containsExactly(
+            CommandAction.FIND, CommandAction.ARCHIVE, CommandAction.TRASH, CommandAction.RENAME,
+            CommandAction.FIND, CommandAction.MOVE, CommandAction.TRASH, CommandAction.ARCHIVE,
+        ).inOrder()
+    }
+
+    @Test
+    fun everyHintFindsSomethingInParticular() {
+        val hints = ApplicationProvider.getApplicationContext<Context>().resources.getStringArray(R.array.home_hints)
+
+        hints.forEach { hint ->
+            val command = viewModel(hint).uiState.value.command
+            println("$hint -> $command")
+            assertThat(command?.action).isEqualTo(CommandAction.FIND)
+            assertThat(command?.isNarrowed).isTrue()
+        }
     }
 }

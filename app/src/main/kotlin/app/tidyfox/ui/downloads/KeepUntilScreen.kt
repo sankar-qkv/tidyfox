@@ -3,16 +3,11 @@ package app.tidyfox.ui.downloads
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -44,17 +37,20 @@ import app.tidyfox.core.db.FileNotes
 import app.tidyfox.core.db.NotedFile
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.notify.Notifier
-import app.tidyfox.ui.common.BackTopBar
-import app.tidyfox.ui.common.fileSize
+import app.tidyfox.ui.common.ReviewPickedButton
+import app.tidyfox.ui.common.pickedLine
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.EmptyNote
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.preview.DocCard
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Clock
-import javax.inject.Inject
 
 data class KeepUntilUiState(
     /** Files whose day has come. They stay where they are until the user reviews them. */
@@ -134,22 +130,23 @@ fun KeepUntilScreen(
     onReview: () -> Unit,
 ) {
     var changing by remember { mutableStateOf<NotedFile?>(null) }
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.keeping_title), onBack) },
-        bottomBar = { if (state.selected.isNotEmpty()) ReviewBar(state, onReview) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (!state.loading && state.due.isEmpty() && state.later.isEmpty()) {
-                item { Text(stringResource(R.string.keeping_empty), Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium) }
-            }
+    val ticked = state.selectedFiles.map { it.item.file }
+    DuskSheetScreen(
+        title = stringResource(R.string.keeping_title),
+        onBack = onBack,
+        note = if (ticked.isEmpty()) null else pickedLine(ticked),
+        bottomBar = if (ticked.isEmpty()) null else ({ ReviewPickedButton(ticked.size, onReview) }),
+    ) {
+        if (!state.loading && state.due.isEmpty() && state.later.isEmpty()) EmptyNote(stringResource(R.string.keeping_empty))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp)) {
             if (state.due.isNotEmpty()) {
-                item { Section(R.string.keeping_due_title, R.string.keeping_due_intro) }
+                item { Section(R.string.keeping_due_title) }
                 items(state.due, key = { it.id }) { noted ->
                     DatedFile(noted, onFileClick, onChange = { changing = noted }, checked = noted.id in state.selected, onToggle = { onToggle(noted.id) })
                 }
             }
             if (state.later.isNotEmpty()) {
-                item { Section(R.string.keeping_later_title, R.string.keeping_later_intro) }
+                item { Section(R.string.keeping_later_title) }
                 items(state.later, key = { it.id }) { noted -> DatedFile(noted, onFileClick, onChange = { changing = noted }) }
             }
         }
@@ -163,54 +160,33 @@ fun KeepUntilScreen(
 }
 
 @Composable
-private fun Section(title: Int, intro: Int) {
+private fun Section(title: Int) {
     Text(
         stringResource(title),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(start = SheetEdge, end = SheetEdge, top = 18.dp, bottom = 8.dp).semantics { heading() },
     )
-    Text(stringResource(intro), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
 @Composable
 private fun DatedFile(noted: NotedFile, onFileClick: (Long) -> Unit, onChange: () -> Unit, checked: Boolean? = null, onToggle: () -> Unit = {}) {
     val name = noted.item.file.name
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    val day = noted.keepUntil?.let(::dayText).orEmpty()
+    Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (checked != null) {
             Checkbox(
                 checked,
                 { onToggle() },
                 enabled = !noted.item.file.isPickedFolderFile,
-                modifier = Modifier.semantics { contentDescription = name },
+                modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = name },
             )
         }
-        DocCard(noted.item, onClick = { onFileClick(noted.id) }, Modifier.weight(1f))
-    }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        val day = noted.keepUntil?.let(::dayText).orEmpty()
-        Text(
-            stringResource(if (noted.changedSinceSet) R.string.keeping_changed else R.string.keeping_until, day),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f),
+        DocCard(
+            noted.item,
+            onClick = { onFileClick(noted.id) },
+            Modifier.weight(1f),
+            note = if (noted.changedSinceSet) stringResource(R.string.keeping_changed, day) else day,
         )
-        TextButton(onClick = onChange) { Text(stringResource(R.string.keep_change)) }
-    }
-}
-
-@Composable
-private fun ReviewBar(state: KeepUntilUiState, onReview: () -> Unit) {
-    val files = state.selectedFiles
-    Surface(tonalElevation = 3.dp) {
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(
-                    R.string.copies_selected,
-                    pluralStringResource(R.plurals.file_count, files.size, files.size),
-                    fileSize(files.sumOf { it.item.file.sizeBytes }),
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            Button(onClick = onReview, modifier = Modifier.testTag("review")) { Text(stringResource(R.string.copies_review)) }
-        }
+        TextButton(onClick = onChange) { Text(stringResource(R.string.keeping_change)) }
     }
 }

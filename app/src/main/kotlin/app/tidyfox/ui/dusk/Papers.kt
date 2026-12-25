@@ -78,8 +78,8 @@ internal const val PILE_HEIGHT = 0.36f
 internal val PileStep: Dp = 9.dp
 internal const val MAX_PILE = 6
 
-/** Middle of the row of lit sheets, below the top edge. */
-internal val RowTop: Dp = 98.dp
+/** Middle of the row of lit sheets: level with the back button. */
+internal val RowTop: Dp = 34.dp
 private const val MAX_ROW = 9
 
 private const val MOVE_MILLIS = 1_100

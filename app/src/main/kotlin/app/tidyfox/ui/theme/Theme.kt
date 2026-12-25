@@ -1,12 +1,9 @@
 package app.tidyfox.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -51,35 +48,7 @@ private val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFEEEAF5),
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFFCDB9F5),
-    onPrimary = Dusk.Ink,
-    primaryContainer = Color(0xFF4F3F70),
-    onPrimaryContainer = Color(0xFFF0E9FF),
-    secondary = Color(0xFFC4B8D8),
-    onSecondary = Dusk.Ink,
-    secondaryContainer = Color(0xFF3A2E52),
-    onSecondaryContainer = Color(0xFFF0E9FF),
-    tertiary = Dusk.Lit,
-    onTertiary = Dusk.Ink,
-    tertiaryContainer = Color(0xFF5E3A12),
-    onTertiaryContainer = Color(0xFFFFE0C4),
-    background = Color(0xFF1A1325),
-    onBackground = Color(0xFFEFE9F7),
-    surface = Color(0xFF1A1325),
-    onSurface = Color(0xFFEFE9F7),
-    surfaceVariant = Color(0xFF2E2442),
-    onSurfaceVariant = Color(0xFFB9AECB),
-    outline = Color(0xFF8A7FA0),
-    outlineVariant = Color(0xFF3A3050),
-    surfaceContainerLowest = Color(0xFF150F1F),
-    surfaceContainerLow = Color(0xFF20182D),
-    surfaceContainer = Color(0xFF251C34),
-    surfaceContainerHigh = Color(0xFF2C223E),
-    surfaceContainerHighest = Color(0xFF342949),
-)
-
-/** For what lies directly on the violet, the same by day and by night. */
+/** For what lies directly on the violet. */
 private val OnDuskColors = darkColorScheme(
     primary = Color.White,
     onPrimary = Dusk.Ink,
@@ -97,20 +66,19 @@ private val OnDuskColors = darkColorScheme(
     surfaceContainerHighest = Color(0x24FFFFFF),
 )
 
-/** App theme: the dusk palette, or the wallpaper's colors with [dynamicColor] on Android 12 and later. */
+/**
+ * App theme: white pages with the dusk palette, also when the phone itself is in
+ * dark mode, or the wallpaper's colors with [dynamicColor] on Android 12 and later.
+ */
 @Composable
 fun TidyfoxTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> DarkColors
-        else -> LightColors
+    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicLightColorScheme(LocalContext.current)
+    } else {
+        LightColors
     }
     MaterialTheme(colorScheme = colorScheme, typography = TidyfoxTypography, content = content)
 }

@@ -38,7 +38,7 @@ class SearchScreenTest {
         var opened: SearchResult? = null
         compose.setContent { SearchScreen("deadlock", SearchUiState("deadlock", listOf(result)), {}, {}, { opened = it }) }
 
-        compose.onNodeWithText("Page 7 · 1 more copy · os.pdf").assertIsDisplayed()
+        compose.onNodeWithText("Page 7").assertIsDisplayed()
         compose.onNodeWithText("a deadlock is a circular wait").assertIsDisplayed()
         compose.onNodeWithText("Operating Systems").performClick()
         assertThat(opened).isEqualTo(result)

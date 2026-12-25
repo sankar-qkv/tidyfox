@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,17 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tidyfox.R
 import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.core.model.text.IndexedDoc
 import app.tidyfox.core.model.text.TitleSource
-import app.tidyfox.ui.common.monthYear
+import app.tidyfox.ui.dusk.SheetEdge
 import coil3.compose.AsyncImage
 
 /**
@@ -55,11 +58,14 @@ fun DocThumbnailImage(file: FileItem, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         if (!loaded) {
-            Text(
+            // Shrinks rather than breaking "DOCX" in two when the phone's text is set large.
+            BasicText(
                 file.ext.uppercase(),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = typeColor(file.ext),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = typeColor(file.ext)),
+                maxLines = 1,
+                softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize),
+                modifier = Modifier.padding(horizontal = 3.dp),
             )
         }
         // Fit the width: a tall page loses only its bottom, a wide slide shows whole.
@@ -74,57 +80,47 @@ fun DocThumbnailImage(file: FileItem, modifier: Modifier = Modifier) {
     }
 }
 
-/** A preview card: first page, title, what kind of file, key phrases. */
+/** A document as one row: its first page, its [title] and one thing worth knowing about it. */
 @Composable
-fun DocCard(item: IndexedDoc, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val doc = item.doc
+fun DocCard(
+    item: IndexedDoc,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: String = item.doc?.title ?: item.file.name,
+    note: String = docFacts(item),
+) {
     Row(
-        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = SheetEdge, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        DocThumbnailImage(item.file, Modifier.size(width = 64.dp, height = 84.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        DocThumbnailImage(item.file, Modifier.size(DocThumbnailSize))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                doc?.title ?: item.file.name,
-                style = MaterialTheme.typography.titleSmall,
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                docFacts(item),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (doc != null && doc.keyPhrases.isNotEmpty()) {
-                Text(
-                    doc.keyPhrases.joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
         }
     }
 }
 
-/** "PDF · 12 pages · modified Nov 2024". */
+val DocThumbnailSize = DpSize(46.dp, 60.dp)
+
+/** Where text under a [DocCard] starts, in line with its title. */
+val DocTextStart = SheetEdge + DocThumbnailSize.width + 16.dp
+
+/** "PDF, 12 pages", or just the type while the file has not been read. */
 @Composable
 fun docFacts(item: IndexedDoc): String {
+    val type = item.file.ext.uppercase()
     val pages = item.doc?.pageCount ?: 0
-    val pageText = if (item.file.ext.lowercase() == "pptx") {
-        pluralStringResource(R.plurals.slide_count, pages, pages)
-    } else {
-        pluralStringResource(R.plurals.page_count, pages, pages)
-    }
-    return stringResource(
-        R.string.doc_facts,
-        item.file.ext.uppercase(),
-        pageText,
-        monthYear(item.file.dateModified, LocalLocale.current.platformLocale),
-    )
+    if (pages == 0) return type
+    val plural = if (item.file.ext.lowercase() == "pptx") R.plurals.slide_count else R.plurals.page_count
+    return stringResource(R.string.list_two, type, pluralStringResource(plural, pages, pages))
 }
 
 @Composable

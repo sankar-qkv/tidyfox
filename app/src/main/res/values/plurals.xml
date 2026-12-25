@@ -37,8 +37,8 @@
     </plurals>
     <!-- Quantity follows the total: "1 of 1 file", "2 of 5 files"; %3$s is the size of the ticked files. -->
     <plurals name="review_ticked_of_size">
-        <item quantity="one">%1$,d of %2$,d file · %3$s</item>
-        <item quantity="other">%1$,d of %2$,d files · %3$s</item>
+        <item quantity="one">%1$,d of %2$,d file, %3$s</item>
+        <item quantity="other">%1$,d of %2$,d files, %3$s</item>
     </plurals>
     <plurals name="review_confirm_archive">
         <item quantity="one">Archive %,d file</item>
@@ -81,12 +81,13 @@
         <item quantity="other">%,d files are already in the trash or an archive.</item>
     </plurals>
     <plurals name="trash_archive_days_left">
-        <item quantity="one">The zip stays. The originals are kept in the trash for %d more day.</item>
-        <item quantity="other">The zip stays. The originals are kept in the trash for %d more days.</item>
+        <item quantity="one">Originals kept for %d more day</item>
+        <item quantity="other">Originals kept for %d more days</item>
     </plurals>
-    <plurals name="trash_more_files">
-        <item quantity="one">and %,d more file</item>
-        <item quantity="other">and %,d more files</item>
+    <!-- %1$s is a file name. -->
+    <plurals name="trash_and_more">
+        <item quantity="one">%1$s and %2$,d more</item>
+        <item quantity="other">%1$s and %2$,d more</item>
     </plurals>
     <plurals name="page_count">
         <item quantity="one">%d page</item>
@@ -108,21 +109,9 @@
         <item quantity="one">%,d new file to ask you about.</item>
         <item quantity="other">%,d new files to ask you about.</item>
     </plurals>
-    <plurals name="home_names_body">
-        <item quantity="one">%,d file has a name that says nothing.</item>
-        <item quantity="other">%,d files have names that say nothing.</item>
-    </plurals>
     <plurals name="home_due_body">
         <item quantity="one">%,d file reached its date. You may be done with it.</item>
         <item quantity="other">%,d files reached their date. You may be done with them.</item>
-    </plurals>
-    <plurals name="home_due_soon_body">
-        <item quantity="one">%,d file reaches its date in the next week.</item>
-        <item quantity="other">%,d files reach their date in the next week.</item>
-    </plurals>
-    <plurals name="home_dated_body">
-        <item quantity="one">%,d file has a date.</item>
-        <item quantity="other">%,d files have a date.</item>
     </plurals>
 
     <plurals name="review_confirm_move">

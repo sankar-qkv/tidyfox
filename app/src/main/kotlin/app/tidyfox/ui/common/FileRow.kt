@@ -20,9 +20,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tidyfox.R
 import app.tidyfox.core.model.file.FileItem
+import app.tidyfox.ui.dusk.SheetEdge
 
 /**
- * One file: name, folder, size and when it was last modified. With
+ * One file: name, size and when it was last modified, or [detail] instead. With
  * [checked] set, the whole row is a checkbox.
  */
 @Composable
@@ -38,15 +39,15 @@ fun FileRow(
     } else {
         modifier
     }
-    Row(rowModifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(rowModifier.fillMaxWidth().padding(horizontal = SheetEdge, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
         if (checked != null) {
             Checkbox(checked = checked, onCheckedChange = null)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
             Text(file.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
             Text(
-                detail ?: stringResource(R.string.file_row_detail, folderLabel(file.folder), monthYear(file.dateModified, LocalLocale.current.platformLocale)),
+                detail ?: stringResource(R.string.file_row_detail, monthYear(file.dateModified, LocalLocale.current.platformLocale)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -54,6 +55,6 @@ fun FileRow(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Text(fileSize(file.sizeBytes), style = MaterialTheme.typography.labelLarge)
+        Text(fileSize(file.sizeBytes), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

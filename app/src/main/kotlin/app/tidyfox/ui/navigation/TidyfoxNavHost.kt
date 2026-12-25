@@ -1,8 +1,7 @@
 package app.tidyfox.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.compose.NavHost
@@ -111,9 +110,14 @@ fun TidyfoxNavHost(
     NavHost(
         navController = nav,
         startDestination = Destination.Home,
-        // Short, so the sheets of paper seem to carry over from one screen to the next.
-        enterTransition = { fadeIn(tween(FADE_MILLIS)) },
-        exitTransition = { fadeOut(tween(FADE_MILLIS)) },
+        // A page comes in from the side and leaves the way it came. Going back has to be
+        // spelled out, or the library shrinks the page instead.
+        enterTransition = { slideIntoContainer(SlideDirection.Start, tween(SLIDE_MILLIS)) },
+        exitTransition = { slideOutOfContainer(SlideDirection.Start, tween(SLIDE_MILLIS)) { it / 4 } },
+        popEnterTransition = { slideIntoContainer(SlideDirection.End, tween(SLIDE_MILLIS)) { it / 4 } },
+        popExitTransition = { slideOutOfContainer(SlideDirection.End, tween(SLIDE_MILLIS)) },
+        predictivePopEnterTransition = { slideIntoContainer(SlideDirection.End, tween(SLIDE_MILLIS)) { it / 4 } },
+        predictivePopExitTransition = { slideOutOfContainer(SlideDirection.End, tween(SLIDE_MILLIS)) },
     ) {
         composable<Destination.Home> {
             HomeRoute(
@@ -223,7 +227,7 @@ fun TidyfoxNavHost(
     }
 }
 
-private const val FADE_MILLIS = 250
+private const val SLIDE_MILLIS = 300
 
 private fun Place.destination(): Destination = when (this) {
     Place.SEARCH -> Destination.Search

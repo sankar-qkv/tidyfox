@@ -1,12 +1,10 @@
 package app.tidyfox.ui.trash
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import app.tidyfox.actions.FileBatch
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
@@ -14,12 +12,12 @@ import app.tidyfox.core.model.JournalEntry
 import app.tidyfox.core.model.JournalState
 import app.tidyfox.core.model.JournalTarget
 import com.google.common.truth.Truth.assertThat
+import java.time.Duration
+import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.Duration
-import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class TrashScreenTest {
@@ -50,11 +48,10 @@ class TrashScreenTest {
         compose.setContent { TrashScreen(state, {}, { undone += it }, {}) }
 
         compose.onNodeWithText("DBMS-2024.zip").assertIsDisplayed()
-        compose.onNodeWithText("The zip stays. The originals are kept in the trash for 30 more days.").assertIsDisplayed()
-        compose.onNodeWithText("Unarchive").performClick()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Restore"))
+        compose.onNodeWithText("Originals kept for 30 more days").assertIsDisplayed()
+        compose.onAllNodesWithText("Undo")[0].performClick()
         compose.onNodeWithText("Deleted for good in 30 days").assertIsDisplayed()
-        compose.onNodeWithText("Restore").performClick()
+        compose.onAllNodesWithText("Undo")[1].performClick()
 
         assertThat(undone).containsExactly("ARCHIVE", "TRASH").inOrder()
     }

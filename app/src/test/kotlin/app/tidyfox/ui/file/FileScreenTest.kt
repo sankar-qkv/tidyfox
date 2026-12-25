@@ -37,8 +37,8 @@ class FileScreenTest {
 
         // The first page sits on top; the small test screen has to scroll to the rest.
         compose.onNodeWithText("Computer Networks").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("congestion control").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("PPTX · 30 slides · modified Nov 2024").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("PPTX, 30 slides", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Documents/Sem 5, modified Nov 2024").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Open").performScrollTo().performClick()
         compose.onNodeWithText("Show in folder").performScrollTo().performClick()
         assertThat(opened).isEqualTo(item)

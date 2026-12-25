@@ -1,7 +1,6 @@
 package app.tidyfox.ui.groups
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,11 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -43,16 +38,19 @@ import app.tidyfox.actions.PlannedFile
 import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.SubjectFiles
 import app.tidyfox.core.model.ActionReason
-import app.tidyfox.ui.common.BackTopBar
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.EmptyNote
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.preview.DocCard
+import app.tidyfox.ui.preview.DocTextStart
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Clock
-import javax.inject.Inject
 
 data class SubjectUiState(
     val content: SubjectFiles? = null,
@@ -133,23 +131,31 @@ fun SubjectScreen(
 ) {
     val content = state.content
     var renaming by rememberSaveable { mutableStateOf(false) }
-    Scaffold(topBar = { BackTopBar(content?.subject?.name.orEmpty(), onBack) }) { padding ->
+    var checking by rememberSaveable { mutableStateOf(false) }
+    DuskSheetScreen(content?.subject?.name.orEmpty(), onBack, note = content?.let { subjectFacts(it.subject, state.isOld) }) {
         if (content == null) {
-            if (!state.loading) {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.subject_gone), style = MaterialTheme.typography.bodyLarge)
+            if (!state.loading) EmptyNote(stringResource(R.string.subject_gone))
+            return@DuskSheetScreen
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
+            items(content.files, key = { it.file.id }) { item ->
+                DocCard(item, onClick = { onFileClick(item.file.id) })
+                if (state.marks != null && checking) {
+                    FilterChip(
+                        selected = item.file.id in state.marks.wrongFiles,
+                        onClick = { onToggleWrong(item.file.id) },
+                        label = { Text(stringResource(R.string.group_check_wrong)) },
+                        modifier = Modifier.padding(start = DocTextStart),
+                    )
                 }
             }
-            return@Scaffold
-        }
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(subjectFacts(content.subject, state.isOld), style = MaterialTheme.typography.bodyMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (state.isOld) Button(onClick = onReview) { Text(stringResource(R.string.old_review)) }
-                        OutlinedButton(onClick = { renaming = true }) { Text(stringResource(R.string.subject_rename)) }
-                        if (state.marks != null) {
+                FlowRow(Modifier.padding(horizontal = SheetEdge, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (state.isOld) Button(onClick = onReview) { Text(stringResource(R.string.old_review)) }
+                    TextButton(onClick = { renaming = true }) { Text(stringResource(R.string.subject_rename_title)) }
+                    if (state.marks != null) {
+                        TextButton(onClick = { checking = !checking }) { Text(stringResource(R.string.group_check_start)) }
+                        if (checking) {
                             FilterChip(
                                 selected = content.subject.id in state.marks.checkedSubjects,
                                 onClick = onToggleChecked,
@@ -158,18 +164,6 @@ fun SubjectScreen(
                         }
                     }
                 }
-            }
-            items(content.files, key = { it.file.id }) { item ->
-                DocCard(item, onClick = { onFileClick(item.file.id) })
-                if (state.marks != null) {
-                    FilterChip(
-                        selected = item.file.id in state.marks.wrongFiles,
-                        onClick = { onToggleWrong(item.file.id) },
-                        label = { Text(stringResource(R.string.group_check_wrong)) },
-                        modifier = Modifier.padding(start = 94.dp),
-                    )
-                }
-                HorizontalDivider(Modifier.padding(start = 94.dp))
             }
         }
         if (renaming) {

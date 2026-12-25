@@ -38,9 +38,10 @@ fun dayText(day: LocalDate): String = dayFormat.format(day)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun KeepChoices(onChoose: (KeepFor) -> Unit) {
+fun KeepChoices(onNoDate: (() -> Unit)? = null, onChoose: (KeepFor) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         KeepFor.entries.forEach { choice -> SuggestionChip(onClick = { onChoose(choice) }, label = { Text(stringResource(choice.label)) }) }
+        if (onNoDate != null) SuggestionChip(onClick = onNoDate, label = { Text(stringResource(R.string.keep_no_date)) })
     }
 }
 
@@ -53,7 +54,7 @@ fun KeepDialog(current: LocalDate?, onDismiss: () -> Unit, onChoose: (KeepFor?) 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.keep_explain))
-                KeepChoices(onChoose)
+                KeepChoices(onChoose = onChoose)
             }
         },
         confirmButton = {

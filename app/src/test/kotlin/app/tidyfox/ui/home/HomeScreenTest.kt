@@ -58,6 +58,17 @@ class HomeScreenTest {
     }
 
     @Test
+    fun theEmptyBoxInvitesOwnWordsThenShowsExamples() {
+        compose.mainClock.autoAdvance = false
+        showHome()
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Ask in your own words", useUnmergedTree = true).assertExists()
+
+        compose.mainClock.advanceTimeBy(4_200)
+        compose.onNodeWithText("Try “my physics notes from May”", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
     fun examplesStorageAndBrowseAreOneTapAway() {
         showHome()
 
@@ -98,9 +109,10 @@ class HomeScreenTest {
         compose.setContent { BrowseScreen(state.copy(groups = HomeGroups(subjectCount = 4)), readOnly = true, {}, { places += it }) }
 
         compose.onNodeWithText("Copies").assertDoesNotExist()
-        compose.onNodeWithText("Clean up by hand").assertDoesNotExist()
+        compose.onNodeWithText("Pick files yourself").assertDoesNotExist()
         compose.onNodeWithText("Text index").assertDoesNotExist()
-        compose.onNodeWithText("Subjects").performClick()
+        compose.onNodeWithText("4", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Topics").performClick()
         compose.onNodeWithText("Trash and archive").performClick()
         assertThat(places).containsExactly(Place.SUBJECTS, Place.TRASH).inOrder()
     }
@@ -129,6 +141,6 @@ class HomeScreenTest {
         compose.setContent { LargestScreen(state.largest, {}, {}) }
 
         compose.onNodeWithText("DBMS notes.pdf").assertIsDisplayed()
-        compose.onNodeWithText("Documents · modified Nov 2024").assertIsDisplayed()
+        compose.onNodeWithText("Modified Nov 2024").assertIsDisplayed()
     }
 }

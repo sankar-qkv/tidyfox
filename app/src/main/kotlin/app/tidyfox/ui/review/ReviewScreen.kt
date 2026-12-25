@@ -52,6 +52,7 @@ import app.tidyfox.R
 import app.tidyfox.actions.FileBatchResult
 import app.tidyfox.core.model.ActionReason
 import app.tidyfox.core.model.ActionType
+import app.tidyfox.core.model.file.FileItem
 import app.tidyfox.ui.common.FileRow
 import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
@@ -62,6 +63,7 @@ import app.tidyfox.ui.dusk.PILE_HEIGHT
 import app.tidyfox.ui.dusk.PaperField
 import app.tidyfox.ui.dusk.Papers
 import app.tidyfox.ui.dusk.PileStep
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.dusk.WideButton
 import app.tidyfox.ui.dusk.duskBackground
 import app.tidyfox.ui.theme.MatchNavigationBar
@@ -168,7 +170,7 @@ private fun Reviewing(
             items(state.items, key = { it.id }) { file ->
                 FileRow(
                     file = file,
-                    detail = stringResource(R.string.review_reason_line, reasonLabel(state.reasons[file.id]), folderLabel(file.folder)),
+                    detail = reviewLine(file, state.reasons[file.id]),
                     checked = file.id in state.ticked,
                     onCheckedChange = { onToggle(file.id) },
                 )
@@ -190,7 +192,7 @@ private fun Reviewing(
 
 @Composable
 private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (ReviewOperation) -> Unit, onZipName: (String) -> Unit, onFolder: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = SheetEdge, end = SheetEdge, top = 12.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (state.choices.size > 1) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             state.choices.forEachIndexed { i, op ->
                 SegmentedButton(
@@ -214,9 +216,9 @@ private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (Review
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth().testTag("zipName"),
                 )
-                Text(stringResource(R.string.review_archive_explain, state.zipFolder), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.review_archive_explain, state.zipFolder), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            ReviewOperation.TRASH -> Text(stringResource(R.string.review_trash_explain), style = MaterialTheme.typography.bodyMedium)
+            ReviewOperation.TRASH -> Text(stringResource(R.string.review_trash_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             ReviewOperation.MOVE -> {
                 OutlinedTextField(
                     value = state.toFolder.orEmpty(),
@@ -226,7 +228,7 @@ private fun OperationChoice(state: ReviewUiState.Reviewing, onOperation: (Review
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth().testTag("toFolder"),
                 )
-                Text(stringResource(R.string.review_move_explain), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.review_move_explain), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (state.movesChatFiles) {
                     Text(stringResource(R.string.review_move_chat), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
@@ -251,6 +253,14 @@ private fun ConfirmButton(state: ReviewUiState.Reviewing, onConfirm: () -> Unit)
             )
         }
     }
+}
+
+/** The folder, after the reason when it is not simply that the user asked for the file. */
+@Composable
+private fun reviewLine(file: FileItem, reason: ActionReason?): String {
+    val folder = folderLabel(file.folder)
+    val asked = reason == null || reason == ActionReason.ASKED_FOR || reason == ActionReason.PICKED_BY_HAND
+    return if (asked) folder else stringResource(R.string.list_two, reasonLabel(reason), folder)
 }
 
 @Composable

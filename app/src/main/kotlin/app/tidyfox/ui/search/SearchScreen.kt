@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -34,7 +33,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -49,7 +47,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.tidyfox.R
 import app.tidyfox.index.SearchResult
 import app.tidyfox.ui.common.BackTopBar
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.preview.DocThumbnailImage
+import app.tidyfox.ui.preview.DocThumbnailSize
 
 @Composable
 fun SearchRoute(
@@ -77,11 +77,10 @@ fun SearchScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
                 state.meaningPercent?.let { percent -> item { PreparingNote(percent) } }
                 items(state.results, key = { it.item.file.id }) { result ->
                     ResultRow(result, onClick = { onResultClick(result) })
-                    HorizontalDivider(Modifier.padding(start = 86.dp))
                 }
             }
             val message = when {
@@ -143,7 +142,7 @@ private fun PreparingNote(percent: Int) {
         stringResource(R.string.search_preparing, percent),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = SheetEdge, vertical = 8.dp),
     )
 }
 
@@ -151,43 +150,36 @@ private fun PreparingNote(percent: Int) {
 private fun ResultRow(result: SearchResult, onClick: () -> Unit) {
     val file = result.item.file
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = SheetEdge, vertical = 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        DocThumbnailImage(file, Modifier.size(width = 56.dp, height = 74.dp))
+        DocThumbnailImage(file, Modifier.size(DocThumbnailSize))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
                 result.item.doc?.title ?: file.name,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                facts(result),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            result.page?.let { page ->
+                val isSlides = file.ext.lowercase() == "pptx"
+                Text(
+                    stringResource(if (isSlides) R.string.search_slide else R.string.search_page, page),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             if (result.snippet.isNotEmpty()) {
                 Text(
                     highlighted(result.snippet, result.highlights),
                     style = MaterialTheme.typography.bodySmall,
-                    maxLines = 4,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
         }
     }
-}
-
-/** "Page 12 · dbms unit 2.pdf · 1 more copy". */
-@Composable
-private fun facts(result: SearchResult): String {
-    val isSlides = result.item.file.ext.lowercase() == "pptx"
-    val page = result.page?.let { stringResource(if (isSlides) R.string.search_slide else R.string.search_page, it) }
-    val copies = if (result.copies > 0) pluralStringResource(R.plurals.search_copies, result.copies, result.copies) else null
-    return listOfNotNull(page, copies, result.item.file.name).joinToString(" · ")
 }
 
 internal fun highlighted(text: String, ranges: List<IntRange>): AnnotatedString = buildAnnotatedString {

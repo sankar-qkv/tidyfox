@@ -1,17 +1,12 @@
 package app.tidyfox.ui.downloads
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -31,10 +26,13 @@ import app.tidyfox.analyzers.names.NameAdvisor
 import app.tidyfox.core.db.FileNotes
 import app.tidyfox.core.db.TextIndex
 import app.tidyfox.core.model.text.IndexedDoc
-import app.tidyfox.ui.common.BackTopBar
-import app.tidyfox.ui.common.folderLabel
+import app.tidyfox.ui.dusk.DuskSheetScreen
+import app.tidyfox.ui.dusk.EmptyNote
 import app.tidyfox.ui.preview.DocCard
+import app.tidyfox.ui.preview.DocTextStart
+import app.tidyfox.ui.preview.docFacts
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,7 +43,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /** A file whose name says nothing, and what its own title suggests instead. */
 data class NameSuggestion(val item: IndexedDoc, val newName: String)
@@ -100,42 +97,25 @@ fun BetterNamesScreen(
     onRename: (NameSuggestion) -> Unit,
     onKeepName: (Long) -> Unit,
 ) {
-    Scaffold(
-        topBar = { BackTopBar(stringResource(R.string.names_title), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) },
-    ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 24.dp)) {
-            if (!state.loading) {
-                item {
-                    Text(
-                        stringResource(if (state.suggestions.isEmpty()) R.string.names_empty else R.string.names_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
+    DuskSheetScreen(stringResource(R.string.names_title), onBack, snackbar = { SnackbarHost(snackbar) }) {
+        if (!state.loading && state.suggestions.isEmpty()) EmptyNote(stringResource(R.string.names_empty))
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp)) {
             items(state.suggestions, key = { it.item.file.id }) { suggestion ->
-                DocCard(suggestion.item, onClick = { onFileClick(suggestion.item.file.id) })
-                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    NameChange(suggestion.item, suggestion.newName)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = { onRename(suggestion) }) { Text(stringResource(R.string.names_rename)) }
-                        TextButton(onClick = { onKeepName(suggestion.item.file.id) }) { Text(stringResource(R.string.names_keep)) }
+                NameChange(suggestion.item, suggestion.newName, onClick = { onFileClick(suggestion.item.file.id) }) {
+                    TextButton(onClick = { onRename(suggestion) }) { Text(stringResource(R.string.names_rename)) }
+                    TextButton(onClick = { onKeepName(suggestion.item.file.id) }) {
+                        Text(stringResource(R.string.names_keep), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
             }
         }
     }
 }
 
-/** The name now with its folder, and the name suggested. */
+/** A file under the name it could have, with the name it has now and what to do about it. */
 @Composable
-internal fun NameChange(item: IndexedDoc, newName: String) {
-    Text(
-        stringResource(R.string.names_now, item.file.name, folderLabel(item.file.folder)),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(stringResource(R.string.names_suggested, newName), style = MaterialTheme.typography.bodyMedium)
+internal fun NameChange(item: IndexedDoc, newName: String?, onClick: () -> Unit, actions: @Composable () -> Unit) {
+    DocCard(item, onClick, title = newName ?: item.file.name, note = if (newName == null) docFacts(item) else stringResource(R.string.names_now, item.file.name))
+    // The buttons' own padding lines their words up with the title.
+    Row(Modifier.padding(start = DocTextStart - 12.dp, bottom = 10.dp)) { actions() }
 }

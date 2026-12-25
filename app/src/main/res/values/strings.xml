@@ -87,7 +87,7 @@
     <string name="restore_failed">Some files could not be restored.</string>
 
     <!-- Document-first v1.0 -->
-    <string name="onboarding_title">Tidy up your notes and slides</string>
+    <string name="onboarding_title">Tidy up your documents</string>
     <string name="onboarding_why">Tidyfox reads your PDFs, slides and notes to help you find, archive and clean them up. Documents live all over your storage, not just in the photo gallery, so it asks for access to all files.</string>
     <string name="onboarding_point_offline_title">Everything stays on this phone</string>
     <string name="onboarding_point_offline_body">Tidyfox has no internet permission. Nothing it reads can leave your phone.</string>
@@ -110,31 +110,27 @@
     <!-- %1$s is "4,505 files", %2$s seconds such as "1.2". -->
     <string name="home_last_scan">Last scan: %1$s in %2$s s</string>
     <string name="home_largest_title">Largest files</string>
-    <string name="home_pick_title">Clean up by hand</string>
-    <string name="home_pick_body">Pick files to archive or move to the trash. You see every file before anything changes, and you can undo it.</string>
     <string name="home_read_only_title">Picked folders are read-only</string>
     <string name="home_read_only_body">Tidyfox can show these files but not archive or trash them. Allow access to all files to clean up.</string>
     <string name="home_add_folder">Add a folder</string>
-    <!-- %1$s is the folder, %2$s a month such as "Nov 2024". Android records changes, never opens. -->
-    <string name="file_row_detail">%1$s · modified %2$s</string>
+    <!-- %1$s is a month such as "Nov 2024". Android records changes, never opens. -->
+    <string name="file_row_detail">Modified %1$s</string>
+    <!-- The same, after a folder name: "Documents, modified Nov 2024". -->
+    <string name="file_modified">modified %1$s</string>
 
     <string name="pick_title">Pick files</string>
     <string name="pick_empty">No files here yet.</string>
-    <!-- %1$s is "3 selected", %2$s a size. -->
-    <string name="selection_summary">%1$s · %2$s</string>
 
     <string name="review_archive">Archive</string>
     <string name="review_trash">Move to trash</string>
     <string name="review_zip_name">Archive name</string>
     <!-- %1$s is the folder name, "Archive". -->
-    <string name="review_archive_explain">The files go into one zip in the %1$s folder on main storage. Tidyfox checks the zip before anything else happens; the originals then stay in its trash for 30 days, so for a month you have two copies.</string>
-    <string name="review_trash_explain">The files go to Tidyfox\'s trash folder. You can put them back for 30 days; after that they are removed for good.</string>
-    <!-- %1$s is the reason, %2$s the folder. -->
-    <string name="review_reason_line">%1$s · %2$s</string>
+    <string name="review_archive_explain">One zip in your %1$s folder. The originals stay in Tidyfox\'s trash for 30 days.</string>
+    <string name="review_trash_explain">You can put them back for 30 days.</string>
     <string name="review_second_title">This is a big batch</string>
     <string name="review_second_confirm">Yes, go ahead</string>
-    <string name="review_archived_body">The zip is in your Archive folder and the originals are in Tidyfox\'s trash for 30 days. You can undo this from Trash and archive.</string>
-    <string name="review_trashed_body">They stay in Tidyfox\'s trash for 30 days. You can undo this from Trash and archive.</string>
+    <string name="review_archived_body">The zip is in your Archive folder. You can undo this for 30 days.</string>
+    <string name="review_trashed_body">You can undo this for 30 days.</string>
     <string name="review_undone_body">Every file is back where it was, with the same name and contents.</string>
 
     <string name="violation_read_only">Files from picked folders are read-only. Allow access to all files to clean them up.</string>
@@ -145,13 +141,7 @@
     <string name="violation_not_zip">An archive must be a .zip file.</string>
 
     <string name="history_title">Trash and archive</string>
-    <string name="history_empty">Nothing here yet. Files you archive or move to the trash with Tidyfox show up here, each batch with its undo.</string>
-    <string name="trash_explain">Each batch can be undone. Every file goes back to where it was, under its own name.</string>
-    <!-- %1$s is "3 files", %2$s a size. -->
-    <string name="trash_batch_trash">Trash · %1$s · %2$s</string>
-    <string name="trash_batch_archive">Archive · %1$s · %2$s</string>
-    <string name="trash_restore">Restore</string>
-    <string name="trash_unarchive">Unarchive</string>
+    <string name="history_empty">Nothing here yet. Whatever you tidy can be undone here.</string>
 
     <!-- Text index debug screen (debug builds only) -->
     <string name="text_index_title">Text index</string>
@@ -169,23 +159,20 @@
     <!-- page, chunk number, tokens -->
     <string name="text_detail_chunk">Page %1$d · chunk %2$d · ~%3$d tokens</string>
 
+    <!-- Two facts in one line, such as "PDF" and "12 pages". -->
+    <string name="list_two">%1$s, %2$s</string>
+
     <!-- Preview cards -->
-    <!-- type, page count, month and year -->
-    <string name="doc_facts">%1$s · %2$s · modified %3$s</string>
     <string name="title_source_metadata">title property</string>
     <string name="title_source_largest_text">largest text</string>
     <string name="title_source_first_slide">first slide</string>
     <string name="title_source_heading">heading</string>
     <string name="title_source_file_name">file name</string>
-    <string name="home_documents_body">Every PDF, slide deck and note Tidyfox has read, with its first page, a title and its key phrases.</string>
     <string name="documents_title">Documents</string>
     <string name="documents_empty">No documents have been read yet.</string>
     <string name="documents_empty_reading">Tidyfox is reading your documents. Each one appears here once it is read.</string>
     <string name="file_open">Open</string>
     <string name="file_show_folder">Show in folder</string>
-    <!-- folder, size -->
-    <string name="file_where">%1$s · %2$s</string>
-    <string name="file_title_from">Title from the %1$s</string>
     <string name="file_cannot_open">No app on this phone can open this file.</string>
     <string name="file_cannot_show_folder">The Files app could not show this folder.</string>
     <string name="file_gone">This file is no longer here.</string>
@@ -200,90 +187,65 @@
     <string name="title_check_right">Right</string>
     <string name="title_check_wrong">Wrong</string>
 
-    <string name="search_title">Search</string>
     <string name="search_hint">Words, or what it is about</string>
     <string name="search_clear">Clear search</string>
-    <string name="search_intro">Search inside your documents. Type words you remember, or describe what the page is about.</string>
+    <string name="search_intro">Type words you remember, or what the page is about.</string>
     <string name="search_nothing">No document matches “%1$s”.</string>
     <string name="search_failed">Search did not work this time. Try again.</string>
-    <string name="search_preparing">Search by meaning covers %1$d%% of your documents so far. Tidyfox prepares the rest while the phone charges.</string>
+    <string name="search_preparing">Search by meaning covers %1$d%% so far. The rest is prepared while the phone charges.</string>
     <string name="search_page">Page %1$d</string>
     <string name="search_slide">Slide %1$d</string>
-    <plurals name="search_copies">
-        <item quantity="one">%1$d more copy</item>
-        <item quantity="other">%1$d more copies</item>
-    </plurals>
     <string name="page_of">Page %1$d of %2$d</string>
     <string name="slide_of">Slide %1$d of %2$d</string>
     <string name="page_no_text">Tidyfox found no text on this page.</string>
     <string name="page_picture">Page %1$d of the document</string>
 
-    <!-- Subjects and old notes -->
-    <string name="subjects_title">Subjects</string>
-    <string name="subjects_intro">Files grouped by what they are about. This is only a view: every file stays in its folder.</string>
-    <string name="subjects_empty">No subjects yet. Tidyfox finds them once it has read your documents and the phone has charged for a while.</string>
-    <!-- file count, size, months -->
-    <string name="subject_facts">%1$s · %2$s · modified %3$s</string>
-    <string name="subject_facts_old">%1$s · %2$s · not modified since %3$s</string>
-    <!-- first month, last month and year: "Aug to Nov 2024" -->
-    <string name="month_range">%1$s to %2$s</string>
-    <string name="subject_gone">This subject has no files left.</string>
-    <string name="subject_rename">Rename</string>
-    <string name="subject_rename_title">Rename subject</string>
+    <!-- Subjects and old files -->
+    <string name="subjects_title">Topics</string>
+    <string name="subjects_empty">No topics yet. Tidyfox finds them once it has read your documents and the phone has charged for a while.</string>
+    <!-- file count, size, month -->
+    <string name="subject_facts_old">%1$s, %2$s, not modified since %3$s</string>
+    <string name="subject_gone">This topic has no files left.</string>
+    <string name="subject_rename_title">Rename topic</string>
     <string name="subject_rename_explain">Only the name shown in Tidyfox changes, not your files.</string>
     <string name="subject_rename_reset">Use the automatic name</string>
     <string name="subject_rename_save">Save</string>
-    <string name="old_title">Old notes</string>
-    <string name="old_intro">Subjects with no file modified in the last 12 months. Look through one, then archive it, trash it or leave it.</string>
-    <string name="old_empty">No subject has gone 12 months without a change.</string>
+    <string name="old_title">Old files</string>
+    <string name="old_intro">Not modified in the last year</string>
+    <string name="old_empty">No topic has gone 12 months without a change.</string>
     <string name="old_review">Archive or trash…</string>
-    <string name="group_check_wrong">Wrong subject</string>
+    <string name="group_check_start">Check the files</string>
+    <string name="group_check_wrong">Wrong topic</string>
     <string name="group_check_done">Checked</string>
 
     <!-- Copies -->
     <string name="copies_title">Copies</string>
-    <string name="copies_intro">Each set holds one file worth keeping and others that add no text to it. Tick the ones you do not need.</string>
+    <string name="copies_intro">Tick the ones you do not need</string>
     <string name="copies_empty">No copies found.</string>
     <plurals name="copies_select_all">
         <item quantity="one">Select %1$d copy</item>
         <item quantity="other">Select all %1$d copies</item>
     </plurals>
-    <!-- file count, size -->
-    <string name="copies_selected">%1$s · %2$s</string>
-    <string name="copies_clear">Clear</string>
-    <string name="copies_review">Review</string>
-    <string name="copy_keep_newest">Suggested to keep: the newest</string>
-    <string name="copy_keep_own">Suggested to keep: in your own folder</string>
-    <string name="copy_keep_favorite">Suggested to keep: a favorite</string>
-    <string name="copy_same_file">Exactly the same file</string>
-    <string name="copy_same_text">The same text</string>
+    <string name="copies_clear">Untick all</string>
+    <string name="copy_keep_newest">Keep, the newest</string>
+    <string name="copy_keep_own">Keep, in your own folder</string>
+    <string name="copy_keep_favorite">Keep, a favorite</string>
+    <string name="copy_same_file">Same file</string>
+    <string name="copy_same_text">Same text</string>
     <plurals name="copy_part_of_kept">
         <item quantity="one">The file to keep has %1$,d more word</item>
         <item quantity="other">The file to keep has %1$,d more words</item>
     </plurals>
     <string name="similar_title">Similar, but not the same</string>
-    <string name="similar_intro">Each of these says something the others do not, such as another name, date or number. Tidyfox does not suggest removing any.</string>
+    <string name="similar_intro">Each says something the others do not.</string>
     <string name="file_copies">Copies of this file</string>
     <string name="file_similar">More like this</string>
     <string name="reason_copy">Copy of a file you keep</string>
-    <string name="reason_old_subject">Old notes</string>
+    <string name="reason_old_subject">Old files</string>
 
-    <plurals name="home_subjects_body">
-        <item quantity="one">Your files are about %1$,d subject.</item>
-        <item quantity="other">Your files are about %1$,d subjects.</item>
-    </plurals>
-    <plurals name="home_copies_body">
-        <item quantity="one">%1$,d file adds no text to one you also have · %2$s</item>
-        <item quantity="other">%1$,d files add no text to others you also have · %2$s</item>
-    </plurals>
-    <plurals name="home_old_body">
-        <item quantity="one">%1$,d subject not modified for a year · %2$s</item>
-        <item quantity="other">%1$,d subjects not modified for a year · %2$s</item>
-    </plurals>
 
     <!-- New downloads, better names and keep-until days -->
     <string name="new_title">New files</string>
-    <string name="new_intro">Files you just received. Nothing happens to a file unless you say so.</string>
     <string name="new_empty">No new files to ask about.</string>
     <string name="keep_question">How long do you need it?</string>
     <string name="keep_explain">Tidyfox reminds you on that day. The file stays where it is until you decide.</string>
@@ -292,26 +254,25 @@
     <string name="keep_6_months">6 months</string>
     <string name="keep_1_year">1 year</string>
     <string name="keep_no_date">No date</string>
-    <string name="keep_set">Set a keep-until date…</string>
-    <string name="keep_change">Change date…</string>
+    <string name="keep_set">Remind me when I may be done with it</string>
+    <string name="keep_change">Change the date</string>
     <string name="keep_remove">Remove date</string>
+    <string name="keeping_change">Change</string>
+    <!-- %1$s is a file name. -->
+    <string name="new_rename_to">Rename to %1$s</string>
     <string name="keeping_title">Keeping until</string>
     <string name="keeping_empty">No file has a date. You can set one on any file\'s own screen.</string>
     <string name="keeping_due_title">You may be done with these</string>
-    <string name="keeping_due_intro">Their date has come. Tick the ones to clear out, or give a file more time.</string>
     <string name="keeping_later_title">Later</string>
-    <string name="keeping_later_intro">Tidyfox reminds you when the date comes.</string>
     <string name="keeping_until">Keeping until %1$s</string>
-    <string name="keeping_changed">Keeping until %1$s · changed since you set this</string>
+    <string name="keeping_changed">%1$s, changed since you set this</string>
     <string name="reason_keep_date_passed">Its date has passed</string>
     <string name="names_title">Better names</string>
-    <string name="names_intro">These names say nothing about the file. Each suggestion comes from the title inside it.</string>
     <string name="names_empty">Every file has a clear name, or no better one was found inside it.</string>
-    <!-- file name, folder -->
-    <string name="names_now">Now: %1$s · %2$s</string>
+    <string name="names_now">Now %1$s</string>
     <string name="names_suggested">Suggested: %1$s</string>
-    <string name="names_rename">Rename…</string>
-    <string name="names_keep">Keep this name</string>
+    <string name="names_rename">Rename</string>
+    <string name="names_keep">Keep as it is</string>
     <string name="rename_title">Rename file</string>
     <string name="rename_move_title">Move to Documents</string>
     <string name="rename_now">Now: %1$s</string>
@@ -327,8 +288,7 @@
     <string name="history_renamed">Renamed</string>
     <!-- %1$s is a folder. -->
     <string name="history_moved">Moved to %1$s</string>
-    <string name="history_old_name">From %1$s</string>
-    <string name="history_new_name">To %1$s</string>
+    <string name="history_new_name">%1$s is now %2$s</string>
     <string name="notify_channel_new">New downloads</string>
     <string name="notify_channel_due">Files that reached their date</string>
     <string name="notify_new_many_body">Tap to say how long you need them.</string>
@@ -345,10 +305,8 @@
     <string name="home_question">What should we tidy?</string>
     <string name="browse_open">Browse everything</string>
     <string name="browse_title">Browse</string>
+    <string name="browse_pick_title">Pick files yourself</string>
     <string name="browse_search_title">Search inside files</string>
-    <string name="browse_search_body">Find a page by its words or by what it means.</string>
-    <string name="browse_trash_body">What Tidyfox changed, each with its undo.</string>
-    <string name="browse_text_index_body">What Tidyfox has read so far.</string>
     <!-- %1$s is a size such as "17 GB". -->
     <string name="storage_title">%1$s on this phone</string>
     <string name="storage_largest">See the largest files</string>
@@ -358,14 +316,27 @@
     <string name="command_refused_title">Nothing was changed</string>
     <string name="command_looking">Looking…</string>
     <string name="command_none_title">No files found</string>
-    <string name="command_hint">Ask for any file</string>
+    <string name="command_hint">Ask in your own words</string>
     <string name="command_go">Show files</string>
-    <string name="command_intro">Say what to do and which files: a subject, a type, a date, a size or a folder. You always see the files before anything changes.</string>
+    <string name="command_intro">Say what to do and which files: a topic, a type, a date, a size or a folder. You always see the files before anything changes.</string>
     <string-array name="command_examples">
         <item>Find slides from last month</item>
-        <item>Archive notes from semester 1</item>
+        <item>Archive invoices from last year</item>
         <item>Trash PDFs over 50 MB</item>
         <item>Better names for WhatsApp files</item>
+        <item>Find my largest videos</item>
+        <item>Move tickets to Documents/Travel</item>
+        <item>Trash spare copies</item>
+        <item>Archive files from 2024</item>
+    </string-array>
+    <!-- Shown in turn in the empty box; %1$s is one of home_hints. Quotes and all must fit one line. -->
+    <string name="home_hint_example">Try “%1$s”</string>
+    <string-array name="home_hints">
+        <item>my physics notes from May</item>
+        <item>slides about marketing</item>
+        <item>PDFs from last week</item>
+        <item>receipts from last year</item>
+        <item>old project reports</item>
     </string-array>
     <string name="command_about">About “%1$s”</string>
     <string name="command_in">In %1$s</string>
@@ -375,9 +346,9 @@
     <string name="command_at_most">%1$s or less</string>
     <string name="command_remove_part">Remove</string>
     <string name="command_nothing">No file fits. Tap a part above to drop it, or say it another way.</string>
-    <string name="command_choose_subject">Choose a subject to see its files.</string>
+    <string name="command_choose_subject">Choose a topic to see its files.</string>
     <string name="command_rename_intro">Each file is renamed on its own, after you check the name.</string>
-    <string name="command_which_subject">Which subject do you mean?</string>
+    <string name="command_which_subject">Which topic do you mean?</string>
     <!-- %1$s is a subject, %2$d how many of its files fit. -->
     <string name="command_subject_choice">%1$s (%2$d)</string>
     <string name="command_maybe_title">Maybe these too</string>
@@ -386,7 +357,7 @@
     <string name="command_similar_title">Similar files</string>
     <string name="command_similar_body">They do not have all your words together, but may still be about it.</string>
     <string name="why_name">In its name or title</string>
-    <string name="why_subject">Subject: %1$s</string>
+    <string name="why_subject">Topic: %1$s</string>
     <string name="why_page">Mentioned on page %1$d</string>
     <string name="action_find">Find</string>
     <string name="action_move">Move</string>
@@ -416,7 +387,7 @@
     <string name="refusal_exception">Tidyfox cannot leave out exceptions safely yet. Say which files you do want, then untick any in the list.</string>
     <string name="refusal_two_actions">Tidyfox does one thing at a time. Ask for the first part, then the second.</string>
     <string name="refusal_two_periods">Tidyfox takes one semester or year at a time.</string>
-    <string name="refusal_too_broad">That would be every document. Say which ones: a subject, a type, a date, a size or a folder.</string>
+    <string name="refusal_too_broad">That would be every document. Say which ones: a topic, a type, a date, a size or a folder.</string>
     <string name="refusal_unsupported">Tidyfox can find, archive, move, rename and trash files, but not that.</string>
     <string name="reason_asked_for">Fits your request</string>
     <string name="review_move_folder">Folder on main storage</string>

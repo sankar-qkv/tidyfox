@@ -127,16 +127,26 @@ fun HomeScreen(
                         onCommand(it)
                     },
                     Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    hints = stringArrayResource(R.array.home_hints).asList(),
                 )
             }
         }
     }
 }
 
+/** Requests to start from, in two rows that slide together. */
 @Composable
 private fun Examples(onCommand: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 28.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        stringArrayResource(R.array.command_examples).forEach { example -> Pill(example, onClick = { onCommand(example) }) }
+    val examples = stringArrayResource(R.array.command_examples)
+    Column(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        examples.toList().chunked((examples.size + 1) / 2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { example -> Pill(example, onClick = { onCommand(example) }) }
+            }
+        }
     }
 }
 

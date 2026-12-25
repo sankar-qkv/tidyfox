@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -19,11 +18,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -37,9 +36,12 @@ import app.tidyfox.R
 import app.tidyfox.analyzers.command.Command
 import app.tidyfox.analyzers.command.CommandAction
 import app.tidyfox.analyzers.command.Refusal
+import app.tidyfox.core.model.text.IndexedDoc
 import app.tidyfox.index.FoundFile
 import app.tidyfox.index.WhyFound
 import app.tidyfox.ui.common.FileRow
+import app.tidyfox.ui.common.ReviewPickedButton
+import app.tidyfox.ui.common.fileSize
 import app.tidyfox.ui.common.folderLabel
 import app.tidyfox.ui.downloads.NameChange
 import app.tidyfox.ui.downloads.RenameHost
@@ -47,8 +49,9 @@ import app.tidyfox.ui.downloads.suggestedName
 import app.tidyfox.ui.dusk.AskField
 import app.tidyfox.ui.dusk.DuskSheetScreen
 import app.tidyfox.ui.dusk.Papers
-import app.tidyfox.ui.dusk.WideButton
+import app.tidyfox.ui.dusk.SheetEdge
 import app.tidyfox.ui.preview.DocCard
+import app.tidyfox.ui.preview.docFacts
 
 @Composable
 fun CommandRoute(
@@ -102,12 +105,12 @@ fun CommandScreen(
         onBack = onBack,
         note = if (reviews) stringResource(R.string.command_nothing_yet) else null,
         papers = Papers.Row(sheetsFor(state)),
-        bottomBar = if (reviews) ({ ReviewButton(state.tickedFiles.size, onReview) }) else null,
+        bottomBar = if (reviews) ({ ReviewPickedButton(state.tickedFiles.size, onReview) }) else null,
         snackbar = { SnackbarHost(snackbar) },
     ) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)) {
-            item { AskField(text, onTextChange, onSubmit, Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
-            if (state.isLooking) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
+            item { AskField(text, onTextChange, onSubmit, Modifier.padding(horizontal = SheetEdge, vertical = 8.dp)) }
+            if (state.isLooking) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = SheetEdge)) }
             state.refusal?.let { why -> item { Note(stringResource(refusalText(why))) } }
             val command = state.command
             when {
@@ -175,8 +178,8 @@ private fun LazyListScope.answer(
         item {
             Text(
                 stringResource(if (command.action == CommandAction.FIND) R.string.command_similar_title else R.string.command_maybe_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(start = SheetEdge, end = SheetEdge, top = 24.dp).semantics { heading() },
             )
         }
         item {
@@ -200,7 +203,7 @@ private fun FoundRow(
     onFileClick: (FoundFile) -> Unit,
     onRename: (FoundFile) -> Unit,
 ) = when (command.action) {
-    CommandAction.FIND -> DocCard(found.item, onClick = { onFileClick(found) })
+    CommandAction.FIND -> DocCard(found.item, onClick = { onFileClick(found) }, note = foundFacts(found.item, command))
     CommandAction.RENAME -> RenameRow(found, command.newName, onFileClick, onRename)
     else -> TickRow(found, ticked, onToggle)
 }
@@ -209,7 +212,7 @@ private fun FoundRow(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Examples(onSubmit: (String) -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.padding(horizontal = SheetEdge, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.command_intro), style = MaterialTheme.typography.bodyMedium)
         CommandExamples(onSubmit)
     }
@@ -219,14 +222,14 @@ private fun Examples(onSubmit: (String) -> Unit) {
 @Composable
 private fun CommandExamples(onClick: (String) -> Unit) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        stringArrayResource(R.array.command_examples).forEach { example -> SuggestionChip(onClick = { onClick(example) }, label = { Text(example) }) }
+        stringArrayResource(R.array.command_examples).take(4).forEach { example -> SuggestionChip(onClick = { onClick(example) }, label = { Text(example) }) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WhichSubject(state: CommandUiState, onToggleSubject: (Long) -> Unit) {
-    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+    Column(Modifier.padding(horizontal = SheetEdge, vertical = 8.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             state.matches.subjects.forEach { subject ->
                 val count = state.matches.files.count { (it.why as? WhyFound.InSubject)?.subject?.id == subject.id }
@@ -247,39 +250,35 @@ private fun TickRow(found: FoundFile, ticked: Boolean, onToggle: (Long) -> Unit)
 
 @Composable
 private fun RenameRow(found: FoundFile, newName: String?, onFileClick: (FoundFile) -> Unit, onRename: (FoundFile) -> Unit) {
-    DocCard(found.item, onClick = { onFileClick(found) })
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        val name = newName?.let { if (found.file.ext.isEmpty()) it else "$it.${found.file.ext}" } ?: found.item.suggestedName()
-        if (name != null) {
-            NameChange(found.item, name)
-        } else {
-            Text(stringResource(R.string.names_now, found.file.name, folderLabel(found.file.folder)), style = MaterialTheme.typography.bodySmall)
-        }
-        FilledTonalButton(onClick = { onRename(found) }) { Text(stringResource(R.string.names_rename)) }
+    val name = newName?.let { if (found.file.ext.isEmpty()) it else "$it.${found.file.ext}" } ?: found.item.suggestedName()
+    NameChange(found.item, name, onClick = { onFileClick(found) }) {
+        TextButton(onClick = { onRename(found) }) { Text(stringResource(R.string.names_rename)) }
     }
 }
 
-/** Why this file is here, and where it is. */
+/** Its size when the request was about size or the file has no pages to count, otherwise how long it is. */
 @Composable
-private fun whyText(found: FoundFile): String {
-    val folder = folderLabel(found.file.folder)
-    val why = when (val why = found.why) {
-        WhyFound.Filters, WhyFound.Similar -> return folder
-        WhyFound.Name -> stringResource(R.string.why_name)
-        is WhyFound.InSubject -> stringResource(R.string.why_subject, why.subject.name)
-        is WhyFound.InText -> stringResource(R.string.why_page, why.page)
+private fun foundFacts(item: IndexedDoc, command: Command): String {
+    val aboutSize = command.largestFirst || command.minBytes != null || command.maxBytes != null
+    return if (aboutSize || item.doc == null) {
+        stringResource(R.string.list_two, item.file.ext.uppercase(), fileSize(item.file.sizeBytes))
+    } else {
+        docFacts(item)
     }
-    return stringResource(R.string.review_reason_line, why, folder)
 }
 
+/** Why this file is here, or where it is when there is nothing more to say. */
 @Composable
-private fun ReviewButton(count: Int, onReview: () -> Unit) {
-    WideButton(onReview, Modifier.testTag("review"), enabled = count > 0) { Text(pluralStringResource(R.plurals.command_review, count, count)) }
+private fun whyText(found: FoundFile): String = when (val why = found.why) {
+    WhyFound.Filters, WhyFound.Similar -> folderLabel(found.file.folder)
+    WhyFound.Name -> stringResource(R.string.why_name)
+    is WhyFound.InSubject -> stringResource(R.string.why_subject, why.subject.name)
+    is WhyFound.InText -> stringResource(R.string.why_page, why.page)
 }
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = SheetEdge, vertical = 8.dp))
 }
 
 private fun refusalText(why: Refusal): Int = when (why) {
