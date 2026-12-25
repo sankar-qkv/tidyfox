@@ -9,6 +9,8 @@
 
 <h3 align="center">Your Downloads folder is a mess. Tell the fox.</h3>
 
+<p align="center"><a href="https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk"><b>Download for Android</b></a></p>
+
 <p align="center">
   <a href="#-try-saying">Try saying</a> &nbsp;|&nbsp;
   <a href="#-how-it-works">How it works</a> &nbsp;|&nbsp;
@@ -69,9 +71,17 @@ In a hurry? Just **solar panels** works too.
 
 ## 📲 Get the app
 
-**Almost there.** Version 1.0 is being tested. It will appear under [Releases](https://github.com/sankar-qkv/tidyfox/releases): download the APK on your phone, tap it, and allow the install.
+<p align="center"><a href="https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox.apk"><img src="https://img.shields.io/badge/Download_for_Android-FF9A52?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download for Android"></a></p>
 
-It needs Android 11 or later and about 150 MB of space. Want to know when it is out? Choose **Watch → Custom → Releases** at the top of this page.
+1. Tap the button on your phone, then open the downloaded file.
+2. If Android asks, allow installs from your browser.
+3. Open Tidyfox and allow access to your files.
+
+It needs Android 11 or later and about 150 MB of space. If your phone says the app is not compatible, use [the version for older phones](https://github.com/sankar-qkv/tidyfox/releases/latest/download/tidyfox-older-phones.apk).
+
+**Give it a night on the charger.** Finding files by name, type and date works right away. Search by meaning gets ready while the phone is charging.
+
+Want to know about updates? Choose **Watch → Custom → Releases** at the top of this page.
 
 ## 🤔 Questions
 
