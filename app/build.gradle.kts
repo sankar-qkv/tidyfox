@@ -1,3 +1,5 @@
+import java.util.Properties
+
 // The installable app: Compose UI, navigation and the Hilt graph.
 plugins {
     alias(libs.plugins.tidyfox.android.application)
@@ -16,17 +18,24 @@ android {
     }
 
     // The search engine is native code. Every phone with Android 11 or later runs one of these.
-    val phoneTypes = arrayOf("arm64-v8a", "armeabi-v7a")
+    val phoneTypes = buildList {
+        add("arm64-v8a")
+        add("armeabi-v7a")
+        if (providers.gradleProperty("tidyfox.emulator").orNull.toBoolean()) add("x86_64")
+    }
     if (providers.gradleProperty("tidyfox.splitApks").orNull.toBoolean()) {
         // One smaller APK per phone type, for downloads outside an app store.
         splits.abi {
             isEnable = true
             reset()
-            include(*phoneTypes)
+            include(*phoneTypes.toTypedArray())
         }
     } else {
         defaultConfig.ndk.abiFilters += phoneTypes
     }
+
+    // Compressed native code: a much smaller download, unpacked once when installed.
+    packaging.jniLibs.useLegacyPackaging = true
 
     // Tables for ciphers that no PDF uses.
     packaging.resources.excludes += "org/bouncycastle/pqc/**"
@@ -39,6 +48,18 @@ android {
     // Stored uncompressed, so the search model is mapped from the APK instead of copied out of it.
     androidResources {
         noCompress += "onnx"
+    }
+
+    // The key stays on the machine that makes releases; without it, release APKs are unsigned.
+    val keyFile = rootProject.file("keystore.properties")
+    if (keyFile.exists()) {
+        val key = Properties().apply { keyFile.inputStream().use(::load) }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -54,7 +75,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Signing is configured with CI; until then release APKs are unsigned.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 }
