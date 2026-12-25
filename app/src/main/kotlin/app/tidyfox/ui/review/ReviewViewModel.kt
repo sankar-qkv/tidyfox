@@ -190,9 +190,10 @@ class ReviewViewModel @Inject constructor(
     private suspend fun moveTo(plan: FilePlan, relativeFolder: String): FilePlan = withContext(ioDispatcher) {
         val folder = File(checkNotNull(roots.volumes().firstOrNull()) { "No storage volume" }, relativeFolder)
         val moving = plan.items.filterNot { File(it.file.path).parentFile?.path.equals(folder.path, ignoreCase = true) }
-        val taken = HashSet<String>()
+        // Compared without case, as Android's shared storage does.
+        val taken = folder.list().orEmpty().mapTo(HashSet()) { it.lowercase() }
         val names = moving.associate { (file) ->
-            file.id to NameAdvisor.freeName(file.name) { it.lowercase() in taken || File(folder, it).exists() }.also { taken += it.lowercase() }
+            file.id to NameAdvisor.freeName(file.name) { it.lowercase() in taken }.also { taken += it.lowercase() }
         }
         plan.copy(operation = FileOperation.Move(folder.path, names), items = moving)
     }
