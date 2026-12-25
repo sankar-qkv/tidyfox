@@ -5,6 +5,7 @@ import app.tidyfox.analyzers.command.CommandPlace
 import app.tidyfox.analyzers.command.CommandType
 import app.tidyfox.analyzers.command.DateSpan
 import app.tidyfox.analyzers.command.TopicWords
+import app.tidyfox.analyzers.group.dot
 import app.tidyfox.core.db.FileIndex
 import app.tidyfox.core.db.GroupIndex
 import app.tidyfox.core.db.Subject
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
+import kotlin.math.sqrt
 
 /** Why a file is in the answer to a command. */
 sealed interface WhyFound {
@@ -124,9 +126,22 @@ internal class LibraryCommandFinder(
             val ranked = search.search(topic) { it.id in byId }.map { it.item }
             val place = ranked.withIndex().associate { (i, item) -> item.file.id to i }
             val best = if (command.largestFirst) order else compareBy<FoundFile> { place[it.file.id] ?: place.size }.then(order)
-            val similar = ranked.filter { it.file.id !in all }.map { FoundFile(it, WhyFound.Similar) }
+            val similar = alikeOnly(ranked.filter { it.file.id !in all }, all.keys).map { FoundFile(it, WhyFound.Similar) }
             CommandMatches(all.values.sortedWith(best), if (command.largestFirst) similar.sortedWith(order) else similar, named)
         }
+    }
+
+    /**
+     * Search always fills its list, however weak the last ones are. Of those,
+     * keeps the few that are close in meaning to the files that were found.
+     */
+    private suspend fun alikeOnly(ranked: List<IndexedDoc>, found: Set<Long>): List<IndexedDoc> {
+        val vectors = if (found.isEmpty()) emptyMap() else groups.vectors()
+        val foundVectors = found.mapNotNull(vectors::get)
+        if (foundVectors.isEmpty()) return ranked.take(MAX_SIMILAR)
+        val centre = FloatArray(foundVectors.first().size) { i -> foundVectors.sumOf { it[i].toDouble() }.toFloat() }
+        val least = MIN_SIMILARITY * sqrt(dot(centre, centre))
+        return ranked.filter { item -> vectors[item.file.id]?.let { dot(it, centre) >= least } == true }.take(MAX_SIMILAR)
     }
 
     override suspend fun close() = search.close()
@@ -157,6 +172,10 @@ internal class LibraryCommandFinder(
     }
 
     private companion object {
+        const val MAX_SIMILAR = 10
+
+        /** How close to the middle of the found files; zero is as alike as any two files in the library. */
+        const val MIN_SIMILARITY = 0.4f
         val FILE_NAME = Regex("""\S\.[A-Za-z0-9]{2,5}(?:\s|$)""")
     }
 }

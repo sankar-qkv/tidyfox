@@ -48,6 +48,7 @@ class CommandFinderTest {
         flowOf(library), FakeEmbedder(setOf("nothing")), UnconfinedTestDispatcher(),
     )
     private var copySets = emptyList<CopySetFiles>()
+    private var vectors = emptyMap<Long, FloatArray>()
     private val finder by lazy { LibraryCommandFinder(fileIndex(), flowOf(library), groupIndex(), search) { ZoneOffset.UTC } }
 
     private fun doc(id: Long, name: String, title: String?, modified: String, folder: String = "Download", size: Long = 1_000, favorite: Boolean = false) = IndexedDoc(
@@ -63,7 +64,7 @@ class CommandFinderTest {
         },
     )
 
-    private inline fun <reified T : Any> answering(crossinline answer: (String) -> Flow<*>): T =
+    private inline fun <reified T : Any> answering(crossinline answer: (String) -> Any): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, method, _ -> answer(method.name) } as T
 
     private fun fileIndex(): FileIndex = answering { flowOf(library.map { it.file }) }
@@ -72,6 +73,7 @@ class CommandFinderTest {
         when (name) {
             "observeSubjects" -> flowOf(listOf(subject))
             "observeSubject" -> flowOf(SubjectFiles(subject, listOf(keys)))
+            "vectors" -> vectors
             else -> flowOf(copySets)
         }
     }
@@ -105,6 +107,16 @@ class CommandFinderTest {
         assertThat(matches.ids()).containsExactly(4L)
         assertThat(matches.maybe.map { it.why }.distinct()).containsExactly(WhyFound.Similar)
         assertThat(matches.maybe.map { it.file.id }).contains(1L)
+    }
+
+    @Test
+    fun similarFilesAreCloseInMeaningToTheFoundOnes() = runTest {
+        vectors = mapOf(4L to floatArrayOf(1f, 0f), 1L to floatArrayOf(0f, 1f), 6L to floatArrayOf(0.8f, 0.6f))
+
+        val matches = finder.find(Command(CommandAction.FIND, topic = "dbms cloud"), null)
+
+        assertThat(matches.maybe.map { it.file.id }).contains(6L)
+        assertThat(matches.maybe.map { it.file.id }).doesNotContain(1L)
     }
 
     @Test
