@@ -2,7 +2,7 @@
 
 Tidyfox tidies up the files on your Android phone. Say what you need in your own words, and it finds the files, shows you the list, and moves, archives or trashes them once you agree. It works fully offline.
 
-<p align="center"><img src="media/demo.gif" width="300" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder"></p>
+<p align="center"><img src="media/demo.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></p>
 
 <p align="center"><a href="media/demo.mp4">Watch the full demo</a></p>
 
@@ -52,7 +52,7 @@ Requires JDK 21 or newer (developed with 25) and the Android SDK (compileSdk 37)
 
 For smaller APKs, one per phone type, add `-Ptidyfox.splitApks=true`. With `-Ptidyfox.emulator=true` the app also runs on the Android emulator.
 
-To sign release builds, put a `keystore.properties` file with `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in the project folder. Git ignores it.
+To sign release builds, put a `keystore.properties` file with `storeFile`, `storePassword` and `keyAlias` (and `keyPassword`, if it differs) in the project folder. Git ignores it.
 
 The first build downloads the search model (about 120 MB) and checks it against a pinned SHA-256. The app itself never downloads anything.
 
