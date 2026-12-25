@@ -50,6 +50,7 @@ interface GroupIndex {
 data class GroupInput(
     val fileId: Long,
     val name: String,
+    val title: String?,
     val folder: String,
     val modified: Instant,
     val isFavorite: Boolean,

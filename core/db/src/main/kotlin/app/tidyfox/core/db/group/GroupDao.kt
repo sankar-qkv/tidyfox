@@ -35,7 +35,7 @@ internal interface GroupDao {
 
     @Query(
         """
-        SELECT file.id, file.name, file.ext, file.folder, file.date_modified, file.is_favorite, file.content_hash,
+        SELECT file.id, file.name, doc.title, file.ext, file.folder, file.date_modified, file.is_favorite, file.content_hash,
             COALESCE(doc.page_count, 0) AS page_count, (doc.file_id IS NOT NULL AND $LIVE_WITH_TEXT) AS has_text
         FROM file LEFT JOIN doc ON doc.file_id = file.id WHERE $LIVE ORDER BY file.id
         """,
@@ -131,6 +131,7 @@ internal interface GroupDao {
 internal data class InputRow(
     @ColumnInfo(name = "id") val id: Long,
     @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "title") val title: String?,
     @ColumnInfo(name = "ext") val ext: String,
     @ColumnInfo(name = "folder") val folder: String,
     @ColumnInfo(name = "date_modified") val dateModified: Long,

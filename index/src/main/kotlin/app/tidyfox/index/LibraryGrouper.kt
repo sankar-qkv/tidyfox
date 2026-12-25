@@ -57,7 +57,7 @@ class LibraryGrouper internal constructor(
             if (shouldStop()) return false
             val chunks = textOf(input.fileId)
             val words = chunks.flatMap(::wordsOf)
-            texts[input.fileId] = FileText(TextFingerprint.of(words), WordProfile.of(words, chunks.sumOf(::countTokens)), chunks.size)
+            texts[input.fileId] = FileText(TextFingerprint.of(words), WordProfile.of(words, chunks.sumOf(::countTokens), titleWords(input)), chunks.size)
         }
         val vectors = fileVectors(texts)
 
@@ -136,6 +136,8 @@ class LibraryGrouper internal constructor(
             NewCopy(copy.id, match, copy.extraWords)
         },
     )
+
+    private fun titleWords(input: GroupInput) = wordsOf("${input.title.orEmpty()} ${input.name.substringBeforeLast('.')}")
 
     private fun countTokens(text: String): Int {
         var tokens = 0

@@ -24,7 +24,7 @@ internal class RoomGroupIndex(private val db: TidyfoxDatabase) : GroupIndex {
     override suspend fun libraryStamp(): String = "${inputs().hashCode()}:${dao.textStamp()}"
 
     override suspend fun inputs(): List<GroupInput> = dao.inputs().filter { isDocument(it.ext) }.map {
-        GroupInput(it.id, it.name, it.folder, Instant.ofEpochMilli(it.dateModified), it.isFavorite, it.contentHash, it.pageCount, it.hasText)
+        GroupInput(it.id, it.name, it.title, it.folder, Instant.ofEpochMilli(it.dateModified), it.isFavorite, it.contentHash, it.pageCount, it.hasText)
     }
 
     override suspend fun unhashedSizeTwins(): List<FileItem> = dao.unhashedSizeTwins().filter { isDocument(it.ext) }.map { it.toModel() }

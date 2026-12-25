@@ -12,11 +12,11 @@ class SubjectFinderTest {
     private fun day(date: String): Instant = LocalDate.parse(date).atStartOfDay().toInstant(ZoneOffset.UTC)
 
     /** [axis] is the topic; [tilt] makes files of one topic differ a little. */
-    private fun doc(id: Long, axis: Int, date: String, text: String, tilt: Float = 0.1f * (id % 5), key: String = "text$id") = SubjectFinder.Doc(
+    private fun doc(id: Long, axis: Int, date: String, text: String, tilt: Float = 0.1f * (id % 5), key: String = "text$id", title: String = "") = SubjectFinder.Doc(
         id = id,
         vector = FloatArray(6) { if (it == axis) 1f else if (it == 5) tilt else 0.02f },
         modified = day(date),
-        words = WordProfile.of(wordsOf(text), text.split(' ').size),
+        words = WordProfile.of(wordsOf(text), text.split(' ').size, wordsOf(title)),
         textKey = key,
     )
 
@@ -33,8 +33,18 @@ class SubjectFinderTest {
         val subjects = find(docs)
 
         assertThat(subjects.map { it.memberIds.toSet() }).containsExactly(setOf(1L, 2L, 3L, 4L), setOf(5L, 6L, 7L))
-        assertThat(subjects.first { 1L in it.memberIds }.name.split(" · ")).containsAtLeast("SQL", "Normalization")
-        assertThat(subjects.first { 5L in it.memberIds }.name).contains("Routing")
+        assertThat(subjects.first { 1L in it.memberIds }.name.split(", ").map { it.lowercase() }).containsExactly("sql", "normalization")
+        assertThat(subjects.first { 5L in it.memberIds }.name).contains("outing")
+    }
+
+    @Test
+    fun aRepeatedPairOfWordsAndTheFilesOwnTitlesNameTheSubject() {
+        val text = "renewable energy grid printf waste renewable energy panels printf waste renewable energy printf"
+        val energy = (1L..3).map { doc(it, 0, "2024-09-0$it", text, title = "Waste report") }
+
+        val subjects = find(energy + (4L..6).map { doc(it, 1, "2024-09-0$it", networks) })
+
+        assertThat(subjects.first { 1L in it.memberIds }.name.split(", ").map { it.lowercase() }).containsExactly("renewable energy", "waste")
     }
 
     @Test

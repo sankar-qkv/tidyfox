@@ -10,7 +10,7 @@ import java.time.Instant
 object SubjectFinder {
 
     /** Raise this when the rules change, so stored groups are made again. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** Copies of one text share a [textKey]; they count once and stay together. */
     class Doc(val id: Long, val vector: FloatArray, val modified: Instant, val words: WordProfile, val textKey: String)

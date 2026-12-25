@@ -61,7 +61,7 @@ class LibraryGrouperTest {
     private val unembedded = HashSet<Long>()
     private var storedStamp: String? = null
 
-    private fun input(id: Long) = GroupInput(id, "f$id.pdf", "Docs", Instant.ofEpochSecond(id * 86_400), false, null, 1, true)
+    private fun input(id: Long) = GroupInput(id, "f$id.pdf", null, "Docs", Instant.ofEpochSecond(id * 86_400), false, null, 1, true)
 
     private fun grouper(): LibraryGrouper {
         val search = FakeSearchIndex(texts.map { (id, text) -> SearchChunk(id, id, 1, text) })
