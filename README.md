@@ -1,48 +1,120 @@
 <p align="center"><img src="media/banner.png" alt="Tidyfox: tidy your phone by saying what you need. Fully offline."></p>
 
-Tidyfox tidies up the files on your Android phone. Say what you need in your own words, and it finds the files, shows you the list, and moves, archives or trashes them once you agree. It works fully offline.
+<p align="center">
+  <a href="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml"><img src="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/Android-11%2B-FF9A52" alt="Android 11 or later">
+  <img src="https://img.shields.io/badge/internet-never-644F88" alt="Never uses the internet">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-40325C" alt="License: GPL-3.0"></a>
+</p>
 
-<p align="center"><img src="media/demo.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></p>
+<h3 align="center">Your Downloads folder is a mess. Tell the fox.</h3>
 
-<p align="center"><a href="media/demo.mp4">Watch the full demo</a></p>
+<p align="center">
+  <a href="#-try-saying">Try saying</a> &nbsp;|&nbsp;
+  <a href="#-how-it-works">How it works</a> &nbsp;|&nbsp;
+  <a href="#-get-the-app">Get the app</a> &nbsp;|&nbsp;
+  <a href="#-questions">Questions</a> &nbsp;|&nbsp;
+  <a href="#-build-it-yourself">Build it</a>
+</p>
 
-## Get the app
+<p align="center"><a href="media/demo.mp4"><img src="media/demo.gif" width="880" alt="Tidyfox finding files about renewable energy, then moving tickets into a travel folder and showing topics"></a></p>
 
-**Not released yet.** Version 1.0 is being tested. It will appear under [Releases](https://github.com/sankar-qkv/tidyfox/releases) as an APK that you download on your phone and tap to install. Until then you can [build it yourself](#building).
+## 💬 Try saying
 
-It needs Android 11 or later and about 150 MB of space.
+No menus to learn. Type it the way you would say it.
 
-## What you can ask
+| You type | The fox |
+| --- | --- |
+| **renewable energy** | finds every file about it, even one called `scan_0042.pdf` |
+| **Find slides from last month** | looks at type and date together |
+| **Move tickets to Documents/Travel** | lines up the tickets and makes the folder |
+| **Archive invoices from last year** | packs them into one zip and checks it |
+| **Trash PDFs over 50 MB** | shows the big ones, you choose which go |
+| **Better names for WhatsApp files** | suggests names you can actually read |
 
-- "Find slides from last month"
-- "Find renewable energy"
-- "Archive invoices from last year"
-- "Move tickets to Documents/Travel"
-- "Find my largest videos"
+## 🦊 How it works
 
-## The privacy promise
+<table>
+  <tr>
+    <td align="center" width="25%"><img src="media/home.png" alt="Home page asking: What should we tidy?"><br><b>1. Ask</b><br>In your own words</td>
+    <td align="center" width="25%"><img src="media/find.png" alt="Five files found about renewable energy"><br><b>2. Look</b><br>It searches inside files</td>
+    <td align="center" width="25%"><img src="media/moved.png" alt="Moved 4 files, with an Undo button"><br><b>3. Agree</b><br>Or undo it afterwards</td>
+    <td align="center" width="25%"><img src="media/topic.png" alt="A topic with five files about renewable energy"><br><b>4. Relax</b><br>Files sort into topics</td>
+  </tr>
+</table>
 
-- **Fully offline.** The app has no internet permission at all; the build checks this. Nothing it reads can leave your phone.
-- **Nothing is deleted outright.** Trashed files sit in `Tidyfox/.trash/` for 30 days, and every change is journaled so it can be undone.
-- **You see everything first.** No file is moved, archived or trashed until you have reviewed the list and confirmed it.
-- **Honest labels.** Android records when a file was modified, not when it was opened, so Tidyfox says "not modified since", never "not opened since".
+**The fox has rules:**
 
-## What it does
+- 🔒 **It never goes online.** The app has no internet permission at all, and every build checks this.
+- ✋ **It never acts alone.** Nothing is moved, archived or trashed until you have seen the list and said yes.
+- ↩️ **It lets you change your mind.** Trash keeps files for 30 days, and moves and archives can be undone.
 
-- **Finds files by what is in them.** Search looks at words, meaning and file names at once, and opens a result at the page that matched. Scanned pages are read too, with text recognition on the phone.
-- **Groups files into topics.** Files on the same subject are gathered and named automatically. You can rename any topic.
-- **Finds copies.** Files with the same content are listed together, so you can keep one and trash the rest.
-- **Suggests better names** for files called something like `scan_0042.pdf`.
-- **Reminds you.** Say how long you need a new download, and Tidyfox asks again on that day.
-- **Archives and trashes safely.** Archives are checked before the originals go, trash keeps files for 30 days, and both can be undone.
+<details>
+<summary><b>Everything it can do</b></summary>
+<br>
 
-It reads PDF, PowerPoint, Word, text and Markdown files. Search by meaning covers languages written in Latin or Greek letters and the major scripts of India; files in other scripts are found by word and by name.
+- **Searches by words, by meaning and by file name** at once, and opens a result at the page that matched. Scanned pages are read too.
+- **Groups files into topics** and names them. You can rename any topic.
+- **Finds copies**, so you can keep one and trash the rest.
+- **Suggests better names** for files like `scan_0042.pdf`.
+- **Reminds you** about a new download on the day you said you would be done with it.
+- **Shows what takes up space**, largest files first.
 
-## Why all-files access?
+</details>
+
+## 📲 Get the app
+
+**Almost there.** Version 1.0 is being tested. It will appear under [Releases](https://github.com/sankar-qkv/tidyfox/releases): download the APK on your phone, tap it, and allow the install.
+
+It needs Android 11 or later and about 150 MB of space. Want to know when it is out? Choose **Watch → Custom → Releases** at the top of this page.
+
+## 🤔 Questions
+
+<details>
+<summary><b>Can it see my private files? Where do they go?</b></summary>
+<br>
+
+It reads your files on the phone, and they stay there. Without internet permission, Android does not let the app send anything anywhere.
+
+</details>
+
+<details>
+<summary><b>What if it trashes something I need?</b></summary>
+<br>
+
+Open **Trash and archive** and put it back. Trashed files wait in `Tidyfox/.trash/` for 30 days before they are deleted for good.
+
+</details>
+
+<details>
+<summary><b>Why does it ask for access to all files?</b></summary>
+<br>
 
 Documents live all over shared storage (Downloads, WhatsApp, Documents, your own folders), not just in the media store, so reading them needs all-files access. Google Play restricts this permission, so Tidyfox is released here on GitHub. If you would rather not grant it, pick folders instead: Tidyfox can then show those files but not change them.
 
-## Building
+</details>
+
+<details>
+<summary><b>Which files and languages does it understand?</b></summary>
+<br>
+
+It reads PDF, PowerPoint, Word, text and Markdown files. Search by meaning covers languages written in Latin or Greek letters and the major scripts of India. Files in other scripts are found by word and by name.
+
+</details>
+
+<details>
+<summary><b>Why does it say "not modified since" and not "not opened since"?</b></summary>
+<br>
+
+Android records when a file was changed, not when you last looked at it. The fox does not guess.
+
+</details>
+
+## 🔧 Build it yourself
+
+<details>
+<summary><b>Show the steps</b></summary>
+<br>
 
 Requires JDK 21 or newer (developed with 25) and the Android SDK (compileSdk 37). Minimum Android version: 11.
 
@@ -55,6 +127,12 @@ For smaller APKs, one per phone type, add `-Ptidyfox.splitApks=true`. With `-Pti
 To sign release builds, put a `keystore.properties` file with `storeFile`, `storePassword` and `keyAlias` (and `keyPassword`, if it differs) in the project folder. Git ignores it.
 
 The first build downloads the search model (about 120 MB) and checks it against a pinned SHA-256. The app itself never downloads anything.
+
+</details>
+
+## 💜 Help out
+
+Found a bug, or typed something the fox did not understand? [Tell me about it](https://github.com/sankar-qkv/tidyfox/issues/new). The exact words you typed help the most, but please leave out anything private.
 
 ## License
 
