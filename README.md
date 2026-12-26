@@ -124,7 +124,7 @@ The first build downloads the search model (about 120 MB) and verifies it agains
 | `index` | Search by words and by meaning |
 | `analyzers` | Requests, topics, copies and name suggestions |
 | `actions` | Moving, archiving, trashing and undoing; the only module that changes files |
-| `photos` | Photo analysis, planned for a later version |
+| `photos` | Photo library scanning, not part of the released features |
 
 ## Contributing
 
