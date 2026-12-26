@@ -3,6 +3,8 @@
 <p align="center">
   <a href="https://github.com/sankar-qkv/tidyfox/releases/latest"><img src="https://img.shields.io/github/v/release/sankar-qkv/tidyfox?color=FF9A52" alt="Latest release"></a>
   <a href="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml"><img src="https://github.com/sankar-qkv/tidyfox/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <a href="https://github.com/sankar-qkv/tidyfox/releases"><img src="https://img.shields.io/github/downloads/sankar-qkv/tidyfox/total?label=downloads&color=FF9A52" alt="Total downloads"></a>
+  <img src="https://hits.sh/github.com/sankar-qkv/tidyfox.svg?label=views&color=644F88" alt="Page views">
   <img src="https://img.shields.io/badge/Android-11%2B-644F88" alt="Android 11 or later">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-40325C" alt="License: GPL-3.0"></a>
 </p>
